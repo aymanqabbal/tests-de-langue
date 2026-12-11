@@ -50,6 +50,11 @@ export function toApiError(error: unknown): ApiError {
   );
 }
 
+/** The given form fields that the API reported as invalid */
+export function violationFields<Field extends string>(error: ApiError, fields: readonly Field[]): Field[] {
+  return fields.filter((field) => error.violations.some((violation) => violation.propertyPath === field));
+}
+
 function parseViolations(value: unknown): Violation[] {
   if (!Array.isArray(value)) {
     return [];

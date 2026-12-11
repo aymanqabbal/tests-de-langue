@@ -39,6 +39,39 @@ final class UserTest extends TestCase
         self::assertSame($promotedAt, $user->getUpdatedAt());
     }
 
+    public function testCanBeRenamed(): void
+    {
+        $user = new User('Jane Doe', 'jane@example.com', new \DateTimeImmutable('2026-01-01'));
+        $renamedAt = new \DateTimeImmutable('2026-02-01');
+
+        $user->rename('  Jane Smith ', $renamedAt);
+
+        self::assertSame('Jane Smith', $user->getName());
+        self::assertSame($renamedAt, $user->getUpdatedAt());
+    }
+
+    public function testCanChangeItsEmail(): void
+    {
+        $user = new User('Jane Doe', 'jane@example.com', new \DateTimeImmutable('2026-01-01'));
+        $changedAt = new \DateTimeImmutable('2026-02-01');
+
+        $user->changeEmail(' Jane.Smith@EXAMPLE.com ', $changedAt);
+
+        self::assertSame('jane.smith@example.com', $user->getEmail());
+        self::assertSame($changedAt, $user->getUpdatedAt());
+    }
+
+    public function testUnchangedValuesKeepTheUpdateDate(): void
+    {
+        $createdAt = new \DateTimeImmutable('2026-01-01');
+        $user = new User('Jane Doe', 'jane@example.com', $createdAt);
+
+        $user->rename('Jane Doe ', new \DateTimeImmutable('2026-02-01'));
+        $user->changeEmail('JANE@example.com', new \DateTimeImmutable('2026-02-01'));
+
+        self::assertSame($createdAt, $user->getUpdatedAt());
+    }
+
     public function testCannotBeAuthenticatedBeforeBeingPersisted(): void
     {
         $user = new User('Jane Doe', 'jane@example.com', new \DateTimeImmutable());

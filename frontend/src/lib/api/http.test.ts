@@ -39,24 +39,24 @@ describe("http client", () => {
   });
 
   it("gives a code to answers that aren't problems", async () => {
-    httpMock.onGet("/backend/sessions").reply(500, "<html>Oops</html>");
+    httpMock.onGet("/sessions").reply(500, "<html>Oops</html>");
 
-    expect(await failure(http.get("/backend/sessions"))).toMatchObject({ status: 500, code: "http_error" });
+    expect(await failure(http.get("/sessions"))).toMatchObject({ status: 500, code: "http_error" });
   });
 
   it("reports network errors and timeouts", async () => {
-    httpMock.onGet("/backend/sessions").networkErrorOnce().onGet("/backend/sessions").timeoutOnce();
+    httpMock.onGet("/sessions").networkErrorOnce().onGet("/sessions").timeoutOnce();
 
-    expect(await failure(http.get("/backend/sessions"))).toMatchObject({ status: 0, code: "network_error" });
-    expect(await failure(http.get("/backend/sessions"))).toMatchObject({ status: 0, code: "timeout" });
+    expect(await failure(http.get("/sessions"))).toMatchObject({ status: 0, code: "network_error" });
+    expect(await failure(http.get("/sessions"))).toMatchObject({ status: 0, code: "timeout" });
   });
 
   it("leaves cancelled requests as cancellations", async () => {
-    httpMock.onGet("/backend/sessions").reply(200, []);
+    httpMock.onGet("/sessions").reply(200, []);
     const controller = new AbortController();
     controller.abort();
 
-    const error = await failure(http.get("/backend/sessions", { signal: controller.signal }));
+    const error = await failure(http.get("/sessions", { signal: controller.signal }));
 
     expect(axios.isCancel(error)).toBe(true);
   });
@@ -74,9 +74,9 @@ describe("http client", () => {
     });
 
     it("calls the handler when the API refuses the session", async () => {
-      httpMock.onGet("/backend/me").reply(401, { code: "token_expired" });
+      httpMock.onGet("/me").reply(401, { code: "token_expired" });
 
-      await failure(http.get("/backend/me"));
+      await failure(http.get("/me"));
 
       expect(handler).toHaveBeenCalledTimes(1);
     });
@@ -90,10 +90,10 @@ describe("http client", () => {
     });
 
     it("stops calling an unregistered handler", async () => {
-      httpMock.onGet("/backend/me").reply(401, { code: "token_expired" });
+      httpMock.onGet("/me").reply(401, { code: "token_expired" });
       unregister();
 
-      await failure(http.get("/backend/me"));
+      await failure(http.get("/me"));
 
       expect(handler).not.toHaveBeenCalled();
     });

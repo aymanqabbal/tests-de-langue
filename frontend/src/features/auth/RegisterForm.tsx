@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import * as authApi from "@/lib/api/endpoints/auth";
 import { errorMessage } from "@/lib/api/error-messages";
-import { toApiError } from "@/lib/api/errors";
+import { toApiError, violationFields } from "@/lib/api/errors";
 import { hardNavigate } from "@/lib/utils/navigation";
 import { DEFAULT_AFTER_LOGIN } from "@/lib/utils/safe-redirect";
 import { registerSchema } from "./schemas";
 
 const FIELDS = ["name", "email", "password"] as const;
+const INVALID_VALUE = "Cette valeur est invalide.";
 
 export function RegisterForm() {
   const [formError, setFormError] = useState<string | null>(null);
@@ -42,10 +43,8 @@ export function RegisterForm() {
       }
 
       // The form checks the same rules as the API, so this is unlikely
-      const fields = apiError.violations
-        .map((violation) => violation.propertyPath)
-        .filter((path): path is (typeof FIELDS)[number] => FIELDS.some((field) => field === path));
-      fields.forEach((field) => setError(field, { message: "Cette valeur est invalide." }));
+      const fields = violationFields(apiError, FIELDS);
+      fields.forEach((field) => setError(field, { message: INVALID_VALUE }));
       if (fields.length === 0) {
         setFormError(errorMessage(apiError));
       }

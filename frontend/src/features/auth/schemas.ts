@@ -1,8 +1,14 @@
 import { z } from "zod";
 
-// Same rules as the API (RegisterRequest), with French messages
+// Same rules as the API (RegisterRequest, UpdateProfileRequest), with French messages
 
-const email = z
+export const nameField = z
+  .string()
+  .trim()
+  .min(2, "Le nom doit contenir au moins 2 caractères.")
+  .max(100, "Le nom ne peut pas dépasser 100 caractères.");
+
+export const emailField = z
   .string()
   .trim()
   .min(1, "Saisissez votre adresse email.")
@@ -10,18 +16,14 @@ const email = z
   .pipe(z.email("Saisissez une adresse email valide."));
 
 export const loginSchema = z.object({
-  email,
+  email: emailField,
   password: z.string().min(1, "Saisissez votre mot de passe."),
 });
 
 export const registerSchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .min(2, "Le nom doit contenir au moins 2 caractères.")
-      .max(100, "Le nom ne peut pas dépasser 100 caractères."),
-    email,
+    name: nameField,
+    email: emailField,
     password: z
       .string()
       .min(8, "Le mot de passe doit contenir au moins 8 caractères.")

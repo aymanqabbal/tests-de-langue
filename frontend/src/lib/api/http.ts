@@ -1,13 +1,10 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { toApiError } from "./errors";
 
-/** Prefix of the Next.js route that forwards requests to the Symfony API */
-export const BACKEND_PREFIX = "/backend";
-
 /**
  * Axios instance used in the browser. It only talks to this Next.js app:
- * - /api/auth/*    login, registration and logout (they manage the session cookie)
- * - /api/backend/* the Symfony API, through a proxy that adds the token
+ * - /api/auth/* login, registration and logout (they manage the session cookie)
+ * - /api/*      anything else is the Symfony API, through a proxy that adds the token
  *
  * Failed requests are rejected with an ApiError.
  */
@@ -42,14 +39,14 @@ http.interceptors.response.use(undefined, (error: unknown) => {
   }
 
   const apiError = toApiError(error);
-  // A 401 from the login route means wrong credentials, not an expired session
-  if (apiError.status === 401 && axios.isAxiosError(error) && isBackendCall(error.config)) {
+  if (apiError.status === 401 && axios.isAxiosError(error) && usesTheSession(error.config)) {
     sessionExpiredHandler?.();
   }
 
   return Promise.reject(apiError);
 });
 
-function isBackendCall(config: InternalAxiosRequestConfig | undefined): boolean {
-  return config?.url?.startsWith(`${BACKEND_PREFIX}/`) ?? false;
+/** A 401 from the auth routes means wrong credentials, not an expired session */
+function usesTheSession(config: InternalAxiosRequestConfig | undefined): boolean {
+  return config?.url !== undefined && !config.url.startsWith("/auth/");
 }

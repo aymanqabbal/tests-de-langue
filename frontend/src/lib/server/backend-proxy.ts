@@ -12,9 +12,9 @@ const FORWARDED_RESPONSE_HEADERS = ["content-type", "retry-after", "allow"];
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
 
 /**
- * Forwards a browser request for /api/backend/<path> to the Symfony API
- * (/api/<path>), with the token of the session cookie as a Bearer token. The
- * browser never sees the token, and the API stays a plain token-based API.
+ * Forwards a browser request for /api/<path> to the same path of the Symfony
+ * API, with the token of the session cookie as a Bearer token. The browser
+ * never sees the token, and the API stays a plain token-based API.
  */
 export async function proxyToBackend(request: NextRequest, segments: string[]): Promise<NextResponse> {
   const path = apiPath(segments);
@@ -73,14 +73,17 @@ export async function proxyToBackend(request: NextRequest, segments: string[]): 
 }
 
 /**
- * "/api/<segments>" with every segment encoded again, or null when a segment
- * could change the path ("..", "a/b"...): the proxy can only reach /api/*.
+ * "/api/<segments>" with every segment encoded again, or null when the path
+ * must not be forwarded:
+ * - a segment could change the path ("..", "a/b"...): only /api/* is reachable
+ * - /api/auth/*: this app has its own login, register and logout routes, the
+ *   API's ones (which return the token) are never reached through the proxy
  */
 export function apiPath(segments: string[]): string | null {
   const unsafe = (segment: string) =>
     segment === "" || segment === "." || segment === ".." || segment.includes("/") || segment.includes("\\");
 
-  if (segments.length === 0 || segments.some(unsafe)) {
+  if (segments.length === 0 || segments[0] === "auth" || segments.some(unsafe)) {
     return null;
   }
 

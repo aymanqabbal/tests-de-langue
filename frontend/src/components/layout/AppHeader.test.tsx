@@ -32,6 +32,8 @@ describe("AppHeader", () => {
 
     expect(screen.getByText("Jane Doe")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Réservations" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
+    expect(screen.getByRole("link", { name: "Mon compte" })).not.toHaveAttribute("aria-current");
   });
 
   it("only shows the administration to admins", () => {
@@ -54,10 +56,10 @@ describe("AppHeader", () => {
   });
 
   it("goes to the login page when the API refuses the session", async () => {
-    httpMock.onGet("/backend/me").reply(401, { status: 401, code: "token_expired" });
+    httpMock.onGet("/me").reply(401, { status: 401, code: "token_expired" });
     renderHeader();
 
-    await expect(http.get("/backend/me")).rejects.toMatchObject({ code: "token_expired" });
+    await expect(http.get("/me")).rejects.toMatchObject({ code: "token_expired" });
 
     expect(hardNavigate).toHaveBeenCalledWith("/login?expired=1&next=%2F");
   });

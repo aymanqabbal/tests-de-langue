@@ -72,6 +72,32 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
+    public function rename(string $name, \DateTimeImmutable $now): void
+    {
+        $name = trim($name);
+        if ($name === $this->name) {
+            return;
+        }
+
+        $this->name = $name;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * The caller checks that no other account uses this email (the unique
+     * index is the last line of defence).
+     */
+    public function changeEmail(string $email, \DateTimeImmutable $now): void
+    {
+        $email = self::normalizeEmail($email);
+        if ($email === $this->email) {
+            return;
+        }
+
+        $this->email = $email;
+        $this->updatedAt = $now;
+    }
+
     public function getPassword(): string
     {
         return $this->password;

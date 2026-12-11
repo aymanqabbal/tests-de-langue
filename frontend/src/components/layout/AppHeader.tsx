@@ -11,7 +11,10 @@ export function AppHeader() {
   const { user } = useCurrentUser();
   const pathname = usePathname();
 
-  const links = [{ href: "/reservations", label: "Réservations" }];
+  const links = [
+    { href: "/reservations", label: "Réservations" },
+    { href: "/account", label: "Mon compte" },
+  ];
   if (isAdmin(user)) {
     links.push({ href: "/admin", label: "Administration" });
   }
