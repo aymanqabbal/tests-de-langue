@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/button";
 
 /** Shown when a page fails to render, e.g. while the API is unreachable */
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { cx } from "@/lib/utils/cx";
+import { Button } from "./button";
 
 type PaginationProps = {
   page: number;
@@ -37,17 +37,15 @@ export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
               </li>
             ) : (
               <li key={item}>
-                <Link
-                  href={hrefFor(item)}
-                  aria-label={`Page ${item}`}
-                  aria-current={item === page ? "page" : undefined}
-                  className={cx(
-                    "inline-flex size-9 items-center justify-center rounded-lg text-sm font-medium",
-                    item === page ? "bg-blue-700 text-white" : "text-zinc-700 hover:bg-zinc-100",
-                  )}
-                >
-                  {item}
-                </Link>
+                <Button asChild size="icon-lg" variant={item === page ? "default" : "ghost"}>
+                  <Link
+                    href={hrefFor(item)}
+                    aria-label={`Page ${item}`}
+                    aria-current={item === page ? "page" : undefined}
+                  >
+                    {item}
+                  </Link>
+                </Button>
               </li>
             ),
           )}
@@ -78,18 +76,17 @@ export function pageItems(page: number, totalPages: number): (number | "gap")[] 
 }
 
 function PageLink({ href, children }: { href: string | null; children: ReactNode }) {
-  const className = "inline-flex h-9 items-center gap-1 rounded-lg border px-3 text-sm font-medium";
   if (!href) {
     return (
-      <span aria-disabled="true" className={cx(className, "border-zinc-200 text-zinc-400")}>
-        {children}
-      </span>
+      <Button asChild variant="outline" className="px-3 text-zinc-400 hover:text-zinc-400 pointer-events-none">
+        <span aria-disabled="true">{children}</span>
+      </Button>
     );
   }
 
   return (
-    <Link href={href} className={cx(className, "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50")}>
-      {children}
-    </Link>
+    <Button asChild variant="outline" className="px-3">
+      <Link href={href}>{children}</Link>
+    </Button>
   );
 }

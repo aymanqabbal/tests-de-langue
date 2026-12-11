@@ -13,6 +13,12 @@ export type SessionListParams = {
   available?: boolean;
 };
 
+export async function getSession(id: string, signal?: AbortSignal): Promise<TestSession> {
+  const { data } = await http.get<TestSession>(`/sessions/${encodeURIComponent(id)}`, { signal });
+
+  return data;
+}
+
 /** Upcoming sessions, soonest first */
 export async function listSessions(params: SessionListParams, signal?: AbortSignal): Promise<Paginated<TestSession>> {
   const { available, ...rest } = params;

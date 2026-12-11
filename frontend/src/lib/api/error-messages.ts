@@ -13,6 +13,9 @@ const MESSAGES: Record<string, string> = {
   access_denied: "Vous n’avez pas accès à cette page.",
   not_found: "La ressource demandée est introuvable.",
   session_not_found: "Cette session n’existe pas ou plus.",
+  session_started: "Cette session a déjà commencé : elle ne peut plus être modifiée.",
+  session_has_reservations: "Cette session a des réservations : elle ne peut pas être supprimée.",
+  capacity_below_reserved: "Le nombre de places ne peut pas être inférieur au nombre de réservations.",
   backend_unavailable: "Le service est momentanément indisponible. Réessayez dans quelques instants.",
   backend_timeout: "Le service met trop de temps à répondre. Réessayez dans quelques instants.",
   network_error: "Impossible de joindre le serveur. Vérifiez votre connexion internet.",
@@ -20,6 +23,6 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** French message to show for an API error */
-export function errorMessage(error: ApiError): string {
+export function errorMessage(error: Pick<ApiError, "code">): string {
   return MESSAGES[error.code] ?? "Une erreur inattendue est survenue. Réessayez.";
 }

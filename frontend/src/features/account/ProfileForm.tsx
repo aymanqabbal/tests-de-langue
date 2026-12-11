@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/TextField";
 import { useCurrentUser } from "@/features/auth/CurrentUserProvider";
 import * as meApi from "@/lib/api/endpoints/me";
@@ -70,7 +70,7 @@ export function ProfileForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {formError ? <Alert>{formError}</Alert> : null}
-      {saved && !isDirty ? <Alert tone="success">Vos informations ont été enregistrées.</Alert> : null}
+      {saved && !isDirty ? <Alert variant="success">Vos informations ont été enregistrées.</Alert> : null}
 
       <TextField label="Nom complet" autoComplete="name" error={errors.name?.message} {...register("name")} />
       <TextField
@@ -87,7 +87,7 @@ export function ProfileForm() {
           {isSubmitting ? "Enregistrement…" : "Enregistrer"}
         </Button>
         <Button
-          variant="secondary"
+          variant="outline"
           disabled={!isDirty || isSubmitting}
           onClick={() => {
             setFormError(null);

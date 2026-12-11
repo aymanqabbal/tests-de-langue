@@ -81,14 +81,14 @@ final class AccessControlTest extends ApiTestCase
     {
         $user = $this->createUser();
 
-        $this->requestJson('GET', '/api/admin/ping', token: $this->tokenFor($user));
+        $this->requestJson('GET', '/api/admin/sessions', token: $this->tokenFor($user));
 
         self::assertProblem(403, 'access_denied');
     }
 
     public function testAdminRoutesRequireAuthentication(): void
     {
-        $this->requestJson('GET', '/api/admin/ping');
+        $this->requestJson('GET', '/api/admin/sessions');
 
         self::assertProblem(401, 'authentication_required');
     }
@@ -97,7 +97,7 @@ final class AccessControlTest extends ApiTestCase
     {
         $admin = $this->createUser(admin: true);
 
-        $this->requestJson('GET', '/api/admin/ping', token: $this->tokenFor($admin));
+        $this->requestJson('GET', '/api/admin/sessions', token: $this->tokenFor($admin));
 
         self::assertResponseIsSuccessful();
     }
@@ -110,7 +110,7 @@ final class AccessControlTest extends ApiTestCase
         $user->promoteToAdmin(new \DateTimeImmutable());
         $this->documentManager()->flush();
 
-        $this->requestJson('GET', '/api/admin/ping', token: $tokenIssuedBeforePromotion);
+        $this->requestJson('GET', '/api/admin/sessions', token: $tokenIssuedBeforePromotion);
 
         self::assertResponseIsSuccessful();
     }

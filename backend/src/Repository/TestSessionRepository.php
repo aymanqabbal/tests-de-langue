@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Document\TestSession;
+use App\Dto\Request\AdminSessionListQuery;
 use App\Dto\Request\SessionListQuery;
+use App\Enum\Language;
+use App\Model\SessionSchedule;
 use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
 use Doctrine\Bundle\MongoDBBundle\Repository\ServiceDocumentRepository;
 use Doctrine\ODM\MongoDB\Query\Builder;
@@ -32,23 +35,91 @@ class TestSessionRepository extends ServiceDocumentRepository
      */
     public function findUpcomingPage(SessionListQuery $query, \DateTimeImmutable $now): array
     {
-        $total = $this->upcoming($query, $now)->count()->getQuery()->execute();
+        $upcoming = function () use ($query, $now): Builder {
+            $builder = $this->filtered($query)->field('startsAt')->gt($now);
 
-        /** @var list<TestSession> $sessions */
-        $sessions = $this->upcoming($query, $now)
-            // The id makes the order stable between sessions starting at the same time
-            ->sort(['date' => 'asc', 'time' => 'asc', 'startsAt' => 'asc', 'id' => 'asc'])
-            ->skip($query->offset())
-            ->limit($query->limit)
-            ->getQuery()
-            ->toArray();
+            if ($query->available) {
+                $builder->addAnd(['$expr' => ['$lt' => ['$reservedCount', '$capacity']]]);
+            }
 
-        return [array_values($sessions), (int) $total];
+            return $builder;
+        };
+
+        return $this->page($upcoming, 'asc', $query->offset(), $query->limit);
     }
 
-    private function upcoming(SessionListQuery $query, \DateTimeImmutable $now): Builder
+    /**
+     * The sessions that have started and match the filters, latest first.
+     *
+     * @return array{list<TestSession>, int}
+     */
+    public function findPastPage(AdminSessionListQuery $query, \DateTimeImmutable $now): array
     {
-        $builder = $this->createQueryBuilder()->field('startsAt')->gt($now);
+        return $this->page(fn (): Builder => $this->filtered($query)->field('startsAt')->lte($now), 'desc', $query->offset(), $query->limit);
+    }
+
+    public function save(TestSession $session): void
+    {
+        $this->getDocumentManager()->persist($session);
+        $this->getDocumentManager()->flush();
+    }
+
+    /**
+     * Replaces the details of a session in one atomic update, unless it has
+     * started or already has more reservations than the new capacity.
+     *
+     * Checking the reservations in the update itself, rather than reading
+     * the session first, means a booking made at the same moment can't end up
+     * beyond the new capacity.
+     *
+     * @return TestSession|null the updated session, or null when it doesn't exist, has started or has too many reservations
+     */
+    public function updateUpcoming(string $id, Language $language, SessionSchedule $schedule, string $location, int $capacity, \DateTimeImmutable $now): ?TestSession
+    {
+        /** @var TestSession|null */
+        return $this->createQueryBuilder()
+            ->findAndUpdate()
+            ->returnNew()
+            // A copy already loaded in this request gets the new values too
+            ->refresh()
+            ->field('id')->equals($id)
+            ->field('startsAt')->gt($now)
+            ->field('reservedCount')->lte($capacity)
+            ->field('language')->set($language->value)
+            ->field('date')->set($schedule->date)
+            ->field('time')->set($schedule->time)
+            ->field('timezone')->set($schedule->timezone)
+            ->field('startsAt')->set($schedule->startsAt)
+            ->field('location')->set(trim($location))
+            ->field('capacity')->set($capacity)
+            ->field('updatedAt')->set($now)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
+     * Deletes a session in one atomic operation, only if nobody booked it.
+     *
+     * @return bool false when the session doesn't exist or has reservations
+     */
+    public function deleteUnbooked(string $id): bool
+    {
+        $result = $this->createQueryBuilder()
+            ->remove()
+            ->field('id')->equals($id)
+            ->field('reservedCount')->equals(0)
+            ->getQuery()
+            ->execute();
+
+        return $result->getDeletedCount() > 0;
+    }
+
+    /**
+     * A query for the sessions in the language and the date range asked for.
+     */
+    private function filtered(SessionListQuery|AdminSessionListQuery $query): Builder
+    {
+        $builder = $this->createQueryBuilder();
 
         if (null !== $language = $query->selectedLanguage()) {
             $builder->field('language')->equals($language->value);
@@ -60,10 +131,29 @@ class TestSessionRepository extends ServiceDocumentRepository
         if (null !== $query->to) {
             $builder->field('date')->lte($query->to);
         }
-        if ($query->available) {
-            $builder->addAnd(['$expr' => ['$lt' => ['$reservedCount', '$capacity']]]);
-        }
 
         return $builder;
+    }
+
+    /**
+     * @param callable(): Builder $filter returns a new builder with the filter of the list
+     * @param 'asc'|'desc'        $order
+     *
+     * @return array{list<TestSession>, int}
+     */
+    private function page(callable $filter, string $order, int $offset, int $limit): array
+    {
+        $total = $filter()->count()->getQuery()->execute();
+
+        /** @var list<TestSession> $sessions */
+        $sessions = $filter()
+            // The id makes the order stable between sessions starting at the same time
+            ->sort(['date' => $order, 'time' => $order, 'startsAt' => $order, 'id' => $order])
+            ->skip($offset)
+            ->limit($limit)
+            ->getQuery()
+            ->toArray();
+
+        return [array_values($sessions), (int) $total];
     }
 }

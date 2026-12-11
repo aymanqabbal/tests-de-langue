@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import type { TestSession } from "@/lib/api/types";
 import { cx } from "@/lib/utils/cx";
 import { formatLocalDate, seatsLabel } from "./format";
@@ -6,7 +8,8 @@ import { languageLabel } from "./languages";
 /** Lays itself out from the width of the closest @container */
 export function SessionCard({ session }: { session: TestSession }) {
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-6 @lg:p-5">
+    <Card asChild className="gap-3 p-4 @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-6 @lg:p-5">
+      <article>
       <div className="min-w-0 space-y-1">
         <h3 className="font-semibold text-zinc-900">{languageLabel(session.language)}</h3>
         <p className="text-sm text-zinc-700">
@@ -21,21 +24,22 @@ export function SessionCard({ session }: { session: TestSession }) {
       <div className="flex shrink-0 items-center @lg:justify-end">
         <SeatsBadge session={session} />
       </div>
-    </article>
+      </article>
+    </Card>
   );
 }
 
-function SeatsBadge({ session }: { session: TestSession }) {
+export function SeatsBadge({ session }: { session: TestSession }) {
   const tone = session.isFull
     ? "bg-zinc-100 text-zinc-600"
     : session.seatsLeft <= 3
-      ? "bg-amber-50 text-amber-800 ring-amber-200"
-      : "bg-green-50 text-green-800 ring-green-200";
+      ? "border-amber-200 bg-amber-50 text-amber-800"
+      : "border-green-200 bg-green-50 text-green-800";
 
   return (
-    <span className={cx("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-transparent ring-inset", tone)}>
+    <Badge variant="secondary" className={cx("h-auto px-2.5 py-1", tone)}>
       {seatsLabel(session)}
       {session.isFull ? null : <span className="sr-only"> sur {session.capacity}</span>}
-    </span>
+    </Badge>
   );
 }

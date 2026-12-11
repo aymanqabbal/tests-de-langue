@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
+import { RetryAlert } from "@/components/ui/RetryAlert";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { listSessions } from "@/lib/api/endpoints/sessions";
 import { errorMessage } from "@/lib/api/error-messages";
@@ -40,16 +43,7 @@ export function SessionBrowser() {
 
   let content: ReactNode;
   if (error) {
-    content = (
-      <Alert>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>{errorMessage(error)}</span>
-          <Button variant="secondary" onClick={refetch}>
-            Réessayer
-          </Button>
-        </div>
-      </Alert>
-    );
+    content = <RetryAlert message={errorMessage(error)} onRetry={refetch} />;
   } else if (!data) {
     content = <SessionListSkeleton />;
   } else if (data.items.length > 0) {
@@ -73,18 +67,15 @@ export function SessionBrowser() {
     // An old link, or sessions that started since the page was opened
     content = (
       <EmptyState title="Cette page n’existe plus.">
-        <Link
-          href={hrefFor({ ...filters, page: data.pagination.totalPages })}
-          className="font-medium text-blue-700 hover:underline"
-        >
-          Aller à la dernière page
-        </Link>
+        <Button asChild variant="link">
+          <Link href={hrefFor({ ...filters, page: data.pagination.totalPages })}>Aller à la dernière page</Link>
+        </Button>
       </EmptyState>
     );
   } else if (hasActiveFilters(filters)) {
     content = (
       <EmptyState title="Aucune session ne correspond à ces critères.">
-        <Button variant="secondary" onClick={clearFilters}>
+        <Button variant="outline" onClick={clearFilters}>
           Effacer les filtres
         </Button>
       </EmptyState>
@@ -107,9 +98,9 @@ export function SessionBrowser() {
         </p>
         {/* The empty list has its own button */}
         {hasActiveFilters(filters) && !(data && data.items.length === 0) ? (
-          <button type="button" onClick={clearFilters} className="font-medium text-blue-700 hover:underline">
+          <Button variant="link" className="h-auto p-0" onClick={clearFilters}>
             Effacer les filtres
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -124,22 +115,15 @@ export function SessionListSkeleton() {
       <span className="sr-only">Chargement des sessions…</span>
       <ul aria-hidden="true" className="space-y-3">
         {[0, 1, 2].map((index) => (
-          <li key={index} className="animate-pulse space-y-2 rounded-xl border border-zinc-200 bg-white p-4 @lg:p-5">
-            <div className="h-4 w-24 rounded bg-zinc-200" />
-            <div className="h-3 w-64 max-w-full rounded bg-zinc-100" />
-            <div className="h-3 w-40 rounded bg-zinc-100" />
+          <li key={index}>
+            <Card className="gap-2 p-4 @lg:p-5">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-64 max-w-full" />
+              <Skeleton className="h-3 w-40" />
+            </Card>
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-10 text-center">
-      <p className="font-medium text-zinc-800">{title}</p>
-      {children}
     </div>
   );
 }

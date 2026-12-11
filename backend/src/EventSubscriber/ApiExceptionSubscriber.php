@@ -93,16 +93,21 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * @return list<array{propertyPath: string, message: string}>
+     * @return list<array{propertyPath: string, message: string, code?: string}>
      */
     private function formatViolations(ConstraintViolationListInterface $violations): array
     {
         $formatted = [];
         foreach ($violations as $violation) {
-            $formatted[] = [
+            $item = [
                 'propertyPath' => $violation->getPropertyPath(),
                 'message' => (string) $violation->getMessage(),
             ];
+            // Lets clients tell violations apart without parsing the English messages
+            if (null !== $violation->getCode()) {
+                $item['code'] = $violation->getCode();
+            }
+            $formatted[] = $item;
         }
 
         return $formatted;

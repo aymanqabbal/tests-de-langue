@@ -3,6 +3,8 @@ import axios from "axios";
 export type Violation = {
   propertyPath: string;
   message: string;
+  /** Stable code of the rule, when the API sends one (e.g. "session_in_the_past") */
+  code?: string;
 };
 
 /**
@@ -60,10 +62,17 @@ function parseViolations(value: unknown): Violation[] {
     return [];
   }
 
-  return value.filter(
-    (item): item is Violation =>
-      isRecord(item) && typeof item.propertyPath === "string" && typeof item.message === "string",
-  );
+  return value.flatMap((item): Violation[] => {
+    if (!isRecord(item) || typeof item.propertyPath !== "string" || typeof item.message !== "string") {
+      return [];
+    }
+    const violation: Violation = { propertyPath: item.propertyPath, message: item.message };
+    if (typeof item.code === "string") {
+      violation.code = item.code;
+    }
+
+    return [violation];
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

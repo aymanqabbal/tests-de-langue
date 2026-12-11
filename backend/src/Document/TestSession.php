@@ -128,6 +128,11 @@ class TestSession
         return 0 === $this->getSeatsLeft();
     }
 
+    public function hasStarted(\DateTimeImmutable $now): bool
+    {
+        return $this->startsAt <= $now;
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;

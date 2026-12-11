@@ -1,6 +1,7 @@
 import { useId, type ComponentProps } from "react";
 import { cx } from "@/lib/utils/cx";
-import { controlClassName } from "./field-styles";
+import { Input } from "./input";
+import { Label } from "./label";
 
 type TextFieldProps = ComponentProps<"input"> & {
   label: string;
@@ -18,14 +19,13 @@ export function TextField({ label, error, hint, id, className, ...inputProps }: 
 
   return (
     <div className={cx("space-y-1.5", className)}>
-      <label htmlFor={inputId} className="block text-sm font-medium text-zinc-800">
+      <Label htmlFor={inputId} className="text-zinc-800">
         {label}
-      </label>
-      <input
+      </Label>
+      <Input
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={controlClassName(Boolean(error))}
         {...inputProps}
       />
       {hint ? (

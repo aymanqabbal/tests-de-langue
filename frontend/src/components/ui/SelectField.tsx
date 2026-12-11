@@ -1,23 +1,46 @@
 import { useId, type ComponentProps } from "react";
 import { cx } from "@/lib/utils/cx";
-import { controlClassName } from "./field-styles";
+import { Label } from "./label";
+import { NativeSelect } from "./native-select";
 
-type SelectFieldProps = ComponentProps<"select"> & {
+type SelectFieldProps = Omit<ComponentProps<"select">, "size"> & {
   label: string;
+  error?: string;
+  hint?: string;
 };
 
-export function SelectField({ label, id, className, children, ...selectProps }: SelectFieldProps) {
+/** Labelled select with its hint and error message wired for screen readers */
+export function SelectField({ label, error, hint, id, className, children, ...selectProps }: SelectFieldProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
+  const hintId = `${selectId}-hint`;
+  const errorId = `${selectId}-error`;
+  const describedBy = cx(hint && hintId, error && errorId) || undefined;
 
   return (
     <div className={cx("space-y-1.5", className)}>
-      <label htmlFor={selectId} className="block text-sm font-medium text-zinc-800">
+      <Label htmlFor={selectId} className="text-zinc-800">
         {label}
-      </label>
-      <select id={selectId} className={controlClassName(false)} {...selectProps}>
+      </Label>
+      <NativeSelect
+        id={selectId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className="w-full"
+        {...selectProps}
+      >
         {children}
-      </select>
+      </NativeSelect>
+      {hint ? (
+        <p id={hintId} className="text-xs text-zinc-500">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} className="text-sm text-red-700">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

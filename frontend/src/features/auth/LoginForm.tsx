@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/TextField";
 import * as authApi from "@/lib/api/endpoints/auth";
 import { errorMessage } from "@/lib/api/error-messages";
@@ -59,7 +59,7 @@ export function LoginForm({ next, notice }: LoginFormProps) {
         <p className="mt-1 text-sm text-zinc-600">Accédez à vos réservations de sessions.</p>
       </div>
 
-      {formError ? <Alert>{formError}</Alert> : notice ? <Alert tone="info">{NOTICES[notice]}</Alert> : null}
+      {formError ? <Alert>{formError}</Alert> : notice ? <Alert variant="info">{NOTICES[notice]}</Alert> : null}
 
       <TextField
         label="Adresse email"

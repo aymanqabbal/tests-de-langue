@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/button";
 import * as authApi from "@/lib/api/endpoints/auth";
 import { hardNavigate } from "@/lib/utils/navigation";
 
@@ -19,7 +19,7 @@ export function LogoutButton() {
   }
 
   return (
-    <Button variant="secondary" onClick={handleLogout} disabled={pending}>
+    <Button variant="outline" onClick={handleLogout} disabled={pending}>
       {pending ? "Déconnexion…" : "Se déconnecter"}
     </Button>
   );

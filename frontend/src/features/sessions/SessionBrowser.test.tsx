@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import MockAdapter from "axios-mock-adapter";
 import { http } from "@/lib/api/http";
 import type { Paginated, TestSession } from "@/lib/api/types";
+import { pickDate } from "@/test/pickers";
 import { SessionBrowser } from "./SessionBrowser";
 
 const mockReplace = jest.fn();
@@ -89,8 +90,8 @@ describe("SessionBrowser", () => {
       available: 1,
     });
     expect(screen.getByLabelText("Langue")).toHaveValue("fr");
-    expect(screen.getByLabelText("Du")).toHaveValue("2027-01-01");
-    expect(screen.getByLabelText("Au")).toHaveValue("2027-01-31");
+    expect(screen.getByLabelText("Du")).toHaveTextContent("1 janvier 2027");
+    expect(screen.getByLabelText("Au")).toHaveTextContent("31 janvier 2027");
     expect(screen.getByLabelText("Places disponibles uniquement")).toBeChecked();
   });
 
@@ -104,6 +105,23 @@ describe("SessionBrowser", () => {
     await events.selectOptions(screen.getByLabelText("Langue"), "Allemand");
 
     expect(mockReplace).toHaveBeenCalledWith("/reservations?language=de&available=1", { scroll: false });
+  });
+
+  it("picks and clears the dates in a calendar", async () => {
+    mockSearch = "to=2027-01-31&available=1";
+    httpMock.onGet("/sessions").reply(200, page([session()]));
+    const events = userEvent.setup();
+    render(<SessionBrowser />);
+    await screen.findByText("1 session");
+
+    await pickDate(events, "Du", "2027-01-10");
+    expect(mockReplace).toHaveBeenLastCalledWith("/reservations?from=2027-01-10&to=2027-01-31&available=1", {
+      scroll: false,
+    });
+
+    await events.click(screen.getByLabelText("Au"));
+    await events.click(screen.getByRole("button", { name: "Effacer la date" }));
+    expect(mockReplace).toHaveBeenLastCalledWith("/reservations?available=1", { scroll: false });
   });
 
   it("offers to clear the filters when nothing matches", async () => {

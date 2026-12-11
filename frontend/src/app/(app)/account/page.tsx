@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Card } from "@/components/ui/card";
 import { AccountSummary } from "@/features/account/AccountSummary";
 import { ProfileForm } from "@/features/account/ProfileForm";
 
@@ -14,15 +15,14 @@ export default function AccountPage() {
         <AccountSummary />
       </div>
 
-      <section
-        aria-labelledby="profile-title"
-        className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
-      >
-        <h2 id="profile-title" className="text-lg font-semibold">
-          Informations personnelles
-        </h2>
-        <ProfileForm />
-      </section>
+      <Card asChild className="gap-5 p-6">
+        <section aria-labelledby="profile-title">
+          <h2 id="profile-title" className="text-lg font-semibold">
+            Informations personnelles
+          </h2>
+          <ProfileForm />
+        </section>
+      </Card>
     </div>
   );
 }
