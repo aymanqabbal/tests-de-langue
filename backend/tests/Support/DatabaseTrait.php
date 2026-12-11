@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Document\TestSession;
 use App\Document\User;
+use App\Enum\Language;
+use App\Model\SessionSchedule;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -52,5 +55,36 @@ trait DatabaseTrait
         $this->documentManager()->flush();
 
         return $user;
+    }
+
+    /**
+     * A session at the given local date and time (Paris by default), with
+     * $reserved seats already taken.
+     */
+    protected function createSession(
+        string $date = '2027-01-15',
+        string $time = '09:30',
+        string $timezone = 'Europe/Paris',
+        Language $language = Language::English,
+        int $capacity = 10,
+        int $reserved = 0,
+        string $location = 'Paris — Centre Opéra',
+    ): TestSession {
+        $session = new TestSession($language, SessionSchedule::at($date, $time, $timezone), $location, $capacity, new \DateTimeImmutable());
+        $this->documentManager()->persist($session);
+        $this->documentManager()->flush();
+
+        if ($reserved > 0) {
+            // Like the real bookings: the counter only changes through atomic updates
+            $this->documentManager()->createQueryBuilder(TestSession::class)
+                ->updateOne()
+                ->field('id')->equals($session->getId())
+                ->field('reservedCount')->set($reserved)
+                ->getQuery()
+                ->execute();
+            $this->documentManager()->refresh($session);
+        }
+
+        return $session;
     }
 }

@@ -12,3 +12,37 @@ export type User = {
 export function isAdmin(user: Pick<User, "roles">): boolean {
   return user.roles.includes("ROLE_ADMIN");
 }
+
+/** ISO 639-1 codes of the languages sessions can be about */
+export const LANGUAGE_CODES = ["en", "fr", "de", "es", "it", "pt", "nl", "ar"] as const;
+
+export type Language = (typeof LANGUAGE_CODES)[number];
+
+/**
+ * A test session. `date` and `time` are local to the test centre
+ * (`timezone`), `startsAt` is the same moment in UTC.
+ */
+export type TestSession = {
+  id: string;
+  language: Language;
+  date: string;
+  time: string;
+  timezone: string;
+  startsAt: string;
+  location: string;
+  capacity: number;
+  seatsLeft: number;
+  isFull: boolean;
+};
+
+export type Pagination = {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+};
+
+export type Paginated<T> = {
+  items: T[];
+  pagination: Pagination;
+};

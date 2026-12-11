@@ -1,5 +1,6 @@
 import { useId, type ComponentProps } from "react";
 import { cx } from "@/lib/utils/cx";
+import { controlClassName } from "./field-styles";
 
 type TextFieldProps = ComponentProps<"input"> & {
   label: string;
@@ -24,11 +25,7 @@ export function TextField({ label, error, hint, id, className, ...inputProps }: 
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cx(
-          "block w-full rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs",
-          "focus:outline-2 focus:-outline-offset-1 focus:outline-blue-700",
-          error ? "border-red-500" : "border-zinc-300",
-        )}
+        className={controlClassName(Boolean(error))}
         {...inputProps}
       />
       {hint ? (

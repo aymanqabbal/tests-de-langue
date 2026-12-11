@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   token_expired: SESSION_EXPIRED,
   access_denied: "Vous n’avez pas accès à cette page.",
   not_found: "La ressource demandée est introuvable.",
+  session_not_found: "Cette session n’existe pas ou plus.",
   backend_unavailable: "Le service est momentanément indisponible. Réessayez dans quelques instants.",
   backend_timeout: "Le service met trop de temps à répondre. Réessayez dans quelques instants.",
   network_error: "Impossible de joindre le serveur. Vérifiez votre connexion internet.",
