@@ -7,10 +7,11 @@ on:
 permissions:
   contents: read
 
-# A new push makes the run still going on the same branch useless
+# A new push makes the run still going on the same branch useless, except on
+# prod, where it could be in the middle of a deployment
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/prod' }}
 
 jobs:
   backend:
@@ -99,3 +100,24 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: [backend, frontend, e2e]
+    # Skipped until the server's address is set in the repository variables
+    if: github.event_name == 'push' && github.ref == 'refs/heads/prod' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The server only lets this key run its deploy script, which reads the
+      # commit to deploy: the one tested above, not a newer one
+      - name: Update the server
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy)
+          echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o ServerAliveInterval=30 "ubuntu@$DEPLOY_HOST" "$GITHUB_SHA"
