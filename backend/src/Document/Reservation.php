@@ -15,6 +15,7 @@ use Doctrine\ODM\MongoDB\Mapping\Attribute as ODM;
  */
 #[ODM\Document(collection: 'reservations', repositoryClass: ReservationRepository::class)]
 #[ODM\UniqueIndex(keys: ['user' => 'asc', 'session' => 'asc'])]
+#[ODM\Index(keys: ['session' => 'asc', 'reservedAt' => 'asc'])]
 class Reservation
 {
     #[ODM\Id]

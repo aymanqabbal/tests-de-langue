@@ -75,6 +75,14 @@ final class ReservationService
     }
 
     /**
+     * @return list<Reservation>
+     */
+    public function listForSession(TestSession $session): array
+    {
+        return $this->reservations->findForSession($session);
+    }
+
+    /**
      * @param list<TestSession> $sessions
      *
      * @return array<string, string> the user's reservation ids, indexed by session id

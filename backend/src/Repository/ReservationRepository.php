@@ -73,6 +73,25 @@ class ReservationRepository extends ServiceDocumentRepository
         return $reservations;
     }
 
+    /**
+     * All the reservations of a session, in booking order. The users are
+     * loaded together, not one query per reservation.
+     *
+     * @return list<Reservation>
+     */
+    public function findForSession(TestSession $session): array
+    {
+        /** @var list<Reservation> $reservations */
+        $reservations = array_values($this->createQueryBuilder()
+            ->field('session')->equals($session->getId())
+            ->field('user')->prime(true)
+            ->sort(['reservedAt' => 'asc', 'id' => 'asc'])
+            ->getQuery()
+            ->toArray());
+
+        return $reservations;
+    }
+
     public function save(Reservation $reservation): void
     {
         $this->getDocumentManager()->persist($reservation);

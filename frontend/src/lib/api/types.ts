@@ -46,6 +46,13 @@ export type Reservation = {
   session: TestSession;
 };
 
+/** A reservation as an admin sees it: who holds the seat */
+export type SessionReservation = {
+  id: string;
+  reservedAt: string;
+  user: Pick<User, "name" | "email">;
+};
+
 export type Pagination = {
   page: number;
   limit: number;

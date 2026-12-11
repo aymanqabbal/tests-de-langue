@@ -8,7 +8,9 @@ use App\Dto\Request\AdminSessionListQuery;
 use App\Dto\Request\TestSessionInput;
 use App\Dto\Response\PaginatedResponse;
 use App\Dto\Response\Pagination;
+use App\Dto\Response\SessionReservationResponse;
 use App\Dto\Response\TestSessionResponse;
+use App\Service\ReservationService;
 use App\Service\TestSessionService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +34,7 @@ final class AdminSessionController
 
     public function __construct(
         private readonly TestSessionService $sessionService,
+        private readonly ReservationService $reservationService,
         private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
@@ -66,6 +69,17 @@ final class AdminSessionController
     public function update(string $id, #[MapRequestPayload(acceptFormat: 'json')] TestSessionInput $input): JsonResponse
     {
         return new JsonResponse(TestSessionResponse::fromSession($this->sessionService->update($id, $input)));
+    }
+
+    /**
+     * Who booked the session, in booking order.
+     */
+    #[Route('/{id}/reservations', name: 'reservations', requirements: ['id' => self::ID], methods: ['GET'])]
+    public function reservations(string $id): JsonResponse
+    {
+        $reservations = $this->reservationService->listForSession($this->sessionService->get($id));
+
+        return new JsonResponse(['items' => array_map(SessionReservationResponse::fromReservation(...), $reservations)]);
     }
 
     #[Route('/{id}', name: 'delete', requirements: ['id' => self::ID], methods: ['DELETE'])]

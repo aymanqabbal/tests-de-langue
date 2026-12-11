@@ -38,6 +38,11 @@ export function AdminSessionRow({ session, editable, onDelete }: AdminSessionRow
             {reservationCountLabel(reserved)} · {session.capacity} place{session.capacity > 1 ? "s" : ""}
           </span>
           {editable ? <SeatsBadge session={session} /> : null}
+          <Button asChild variant="link" className="h-auto p-0">
+            <Link href={`/admin/sessions/${session.id}/reservations`}>
+              Voir les réservations<span className="sr-only"> de {name}</span>
+            </Link>
+          </Button>
         </div>
 
         <div className="ml-auto flex gap-2 @4xl:ml-0">

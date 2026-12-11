@@ -1,5 +1,5 @@
 import { http } from "../http";
-import type { Language, Paginated, TestSession } from "../types";
+import type { Language, Paginated, SessionReservation, TestSession } from "../types";
 
 /** Upcoming sessions soonest first, or past ones latest first */
 export type SessionPeriod = "upcoming" | "past";
@@ -34,6 +34,16 @@ export async function listAdminSessions(
   const { data } = await http.get<Paginated<TestSession>>("/admin/sessions", { params, signal });
 
   return data;
+}
+
+/** Who booked the session, in booking order */
+export async function listSessionReservations(id: string, signal?: AbortSignal): Promise<SessionReservation[]> {
+  const { data } = await http.get<{ items: SessionReservation[] }>(
+    `/admin/sessions/${encodeURIComponent(id)}/reservations`,
+    { signal },
+  );
+
+  return data.items;
 }
 
 export async function createSession(input: SessionInput): Promise<TestSession> {
