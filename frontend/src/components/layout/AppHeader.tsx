@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCurrentUser } from "@/features/auth/CurrentUserProvider";
-import { LogoutButton } from "@/features/auth/LogoutButton";
+import { UserMenu } from "@/features/auth/UserMenu";
 import { isAdmin } from "@/lib/api/types";
 import { cx } from "@/lib/utils/cx";
 
@@ -11,10 +11,7 @@ export function AppHeader() {
   const { user } = useCurrentUser();
   const pathname = usePathname();
 
-  const links = [
-    { href: "/reservations", label: "Réservations" },
-    { href: "/account", label: "Mon compte" },
-  ];
+  const links = [{ href: "/reservations", label: "Réservations" }];
   if (isAdmin(user)) {
     links.push({ href: "/admin", label: "Administration" });
   }
@@ -47,9 +44,8 @@ export function AppHeader() {
           })}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-3">
-          <span className="hidden max-w-48 truncate text-sm text-zinc-600 lg:block">{user.name}</span>
-          <LogoutButton />
+        <div className="ml-auto shrink-0">
+          <UserMenu />
         </div>
       </div>
     </header>

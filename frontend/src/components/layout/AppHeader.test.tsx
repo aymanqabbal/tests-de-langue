@@ -27,13 +27,11 @@ function renderHeader(roles: Role[] = ["ROLE_USER"]) {
 }
 
 describe("AppHeader", () => {
-  it("shows the user and the current section", () => {
+  it("shows the user's initials and the current section", () => {
     renderHeader();
 
-    expect(screen.getByText("Jane Doe")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Jane Doe" })).toHaveTextContent("JD");
     expect(screen.getByRole("link", { name: "Réservations" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
-    expect(screen.getByRole("link", { name: "Mon compte" })).not.toHaveAttribute("aria-current");
   });
 
   it("only shows the administration to admins", () => {
@@ -45,11 +43,13 @@ describe("AppHeader", () => {
     expect(screen.getByRole("link", { name: "Administration" })).toHaveAttribute("href", "/admin");
   });
 
-  it("signs the user out", async () => {
+  it("leads to the account page and signs out from the user menu", async () => {
     httpMock.onPost("/auth/logout").reply(204);
     renderHeader();
 
-    await userEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Jane Doe" }));
+    expect(screen.getByRole("menuitem", { name: "Mon compte" })).toHaveAttribute("href", "/account");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Se déconnecter" }));
 
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/login"));
     expect(httpMock.history.post).toHaveLength(1);
