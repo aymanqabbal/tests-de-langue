@@ -13,7 +13,10 @@ services:
     volumes:
       - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # Through the container's network address, not localhost: on a new volume the
+      # image first runs a setup server on localhost only, then restarts it. A check
+      # on localhost could pass during that setup and start the backend too early.
+      test: ["CMD-SHELL", "mongosh --quiet --host \"$$HOSTNAME\" --eval \"db.adminCommand('ping').ok\""]
       interval: 5s
       timeout: 5s
       retries: 20
