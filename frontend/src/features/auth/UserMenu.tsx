@@ -11,19 +11,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { InitialsAvatar } from "@/components/ui/InitialsAvatar";
 import * as authApi from "@/lib/api/endpoints/auth";
 import { cx } from "@/lib/utils/cx";
 import { hardNavigate } from "@/lib/utils/navigation";
 import { useCurrentUser } from "./CurrentUserProvider";
-
-/** The first letters of the first and last words: "Jane van Doe" gives "JD" */
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/);
-  const kept = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-
-  // Array.from keeps a character outside the basic plane in one piece
-  return kept.map((word) => Array.from(word)[0]).join("").toUpperCase();
-}
 
 /** The signed-in user: their account page and logout, behind their initials */
 export function UserMenu() {
@@ -49,12 +41,7 @@ export function UserMenu() {
           onAccountPage && "bg-blue-50 text-blue-800",
         )}
       >
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-700 text-xs font-semibold text-white"
-        >
-          {initials(user.name)}
-        </span>
+        <InitialsAvatar name={user.name} />
         {/* Below md only the circle shows, so the header fits on one row */}
         <span className="max-w-32 truncate max-md:sr-only lg:max-w-48">{user.name}</span>
         <ChevronDown aria-hidden="true" className="size-4 text-zinc-500 max-md:hidden" />

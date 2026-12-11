@@ -35,6 +35,7 @@ describe("SessionReservations", () => {
     render(<SessionReservations id="a1" />);
 
     const [first, second] = within(await screen.findByRole("list", { name: "Réservations" })).getAllByRole("listitem");
+    expect(first).toHaveTextContent("JS");
     expect(first).toHaveTextContent("John Smith");
     expect(first).toHaveTextContent("john@example.com");
     expect(first).toHaveTextContent("Réservée le 2 janvier 2027");

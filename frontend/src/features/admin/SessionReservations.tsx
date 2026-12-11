@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { InitialsAvatar } from "@/components/ui/InitialsAvatar";
 import { RetryAlert } from "@/components/ui/RetryAlert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sessionMoment } from "@/features/sessions/format";
@@ -82,16 +83,21 @@ export function SessionReservations({ id }: { id: string }) {
           {reservations.data.map((reservation) => (
             <li key={reservation.id}>
               <Card className="flex-row flex-wrap items-center justify-between gap-3 p-4">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-semibold break-words text-zinc-900">{reservation.user.name}</p>
-                  <p className="text-sm break-all text-zinc-700">{reservation.user.email}</p>
-                  <p className="text-sm text-zinc-600">
-                    Réservée le <time dateTime={reservation.reservedAt}>{formatLongDate(reservation.reservedAt)}</time>
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <InitialsAvatar name={reservation.user.name} className="size-10 text-sm" />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-semibold break-words text-zinc-900">{reservation.user.name}</p>
+                    <p className="text-sm break-all text-zinc-700">{reservation.user.email}</p>
+                    <p className="text-sm text-zinc-600">
+                      Réservée le <time dateTime={reservation.reservedAt}>{formatLongDate(reservation.reservedAt)}</time>
+                    </p>
+                  </div>
                 </div>
                 {cancellable ? (
                   <Button
                     variant="outline"
+                    // Stays on the right when a narrow screen pushes it to its own line
+                    className="ml-auto"
                     onClick={() => {
                       setRemoved(false);
                       setToRemove(reservation);
