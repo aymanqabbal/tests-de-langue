@@ -11,7 +11,8 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NPM_CONFIG_UPDATE_NOTIFIER=false
 
 # Next.js would keep an X-Forwarded-For header sent by the client: this sets
-# it to the real address of the connection (see the file)
+# it to the client's real address, the connection's or the one a reverse
+# proxy added (see the file)
 COPY --link docker/real-client-ip.mjs /usr/local/lib/real-client-ip.mjs
 ENV NODE_OPTIONS=--import=/usr/local/lib/real-client-ip.mjs
 

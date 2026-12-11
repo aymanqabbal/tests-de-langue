@@ -25,7 +25,7 @@ export function bearer(token: string): { Authorization: string } {
 /**
  * The browser's IP, for the API's login throttling: without it, every login
  * would come from this server's IP. The API only believes this header from
- * the frontend host, and the client can't set it (docker/real-client-ip.cjs).
+ * the frontend host, and the client can't set it (docker/real-client-ip.mjs).
  */
 export function forwardedFor(request: Request): { "X-Forwarded-For"?: string } {
   const ip = request.headers

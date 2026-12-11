@@ -67,6 +67,9 @@ services:
       BACKEND_URL: http://backend
       # Served over plain HTTP here: set to true behind HTTPS
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Reverse proxies in front of this server: login attempts are then counted
+      # on the client IP they report (see docker/real-client-ip.mjs)
+      REVERSE_PROXY_COUNT: ${REVERSE_PROXY_COUNT:-0}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     depends_on:

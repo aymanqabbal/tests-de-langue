@@ -7,7 +7,8 @@ const createJestConfig = nextJest({ dir: "./" });
 const config = {
   testEnvironment: "jsdom",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
-  testMatch: ["<rootDir>/src/**/*.test.{ts,tsx}"],
+  // docker/: the Node.js preload of the Docker image
+  testMatch: ["<rootDir>/src/**/*.test.{ts,tsx}", "<rootDir>/docker/**/*.test.ts"],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },

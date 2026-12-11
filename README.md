@@ -124,8 +124,8 @@ Chaque ligne du sujet, avec l'endroit où elle est réalisée et les tests qui l
 | Exigence | Implémentation |
 |---|---|
 | Un répertoire frontend et un répertoire backend | [frontend/](frontend) et [backend/](backend) |
-| Fichiers `.env` pour la configuration (MongoDB, secret JWT…) | [.env.example](.env.example) à la racine (variables de Compose), [backend/.env](backend/.env) et [backend/.env.test](backend/.env.test) ; côté frontend, `BACKEND_URL` et `COOKIE_SECURE` validés au démarrage par [env.ts](frontend/src/lib/server/env.ts) |
-| Tests PHPUnit (backend) et Jest (frontend) | [backend/tests/](backend/tests) et `frontend/src/**/*.test.ts(x)`, voir [Tests et qualité](#tests-et-qualité) |
+| Fichiers `.env` pour la configuration (MongoDB, secret JWT…) | [.env.example](.env.example) à la racine (variables de Compose), [backend/.env](backend/.env) et [backend/.env.test](backend/.env.test) ; côté frontend, `BACKEND_URL` et `COOKIE_SECURE` validés au démarrage par [env.ts](frontend/src/lib/server/env.ts), `REVERSE_PROXY_COUNT` par [real-client-ip.mjs](frontend/docker/real-client-ip.mjs) |
+| Tests PHPUnit (backend) et Jest (frontend) | [backend/tests/](backend/tests) et `frontend/src/**/*.test.ts(x)` (plus `frontend/docker/` pour le préchargement), voir [Tests et qualité](#tests-et-qualité) |
 | `docker-compose.yml` | [docker-compose.yml](docker-compose.yml) (pile de production), [docker-compose.dev.yml](docker-compose.dev.yml) (surcouche de développement) |
 | README d'installation et d'exécution | Ce fichier |
 | Dépôt GitHub | Ce dépôt, avec une intégration continue GitHub Actions ([ci.yml](.github/workflows/ci.yml)) |
@@ -302,7 +302,8 @@ Chaque étape est une opération atomique sur un seul document, sans transaction
   échecs par minute depuis une même IP, tous emails confondus), puis 429 avec `Retry-After`. Comme toutes
   les connexions passent par le serveur Next.js, celui-ci transmet l'IP réelle du client dans
   `X-Forwarded-For`. Le préchargement [real-client-ip.mjs](frontend/docker/real-client-ip.mjs) remplace
-  l'en-tête envoyé par le navigateur par l'adresse de la connexion.
+  l'en-tête envoyé par le navigateur par l'adresse de la connexion ou, derrière un proxy inverse
+  (`REVERSE_PROXY_COUNT`), par l'adresse que ce proxy a ajoutée.
   [TrustedProxySubscriber](backend/src/EventSubscriber/TrustedProxySubscriber.php) ne croit cet en-tête que
   s'il vient de l'hôte `frontend` (`TRUSTED_PROXY_HOST`). Un client ne peut donc pas choisir l'IP sur
   laquelle ses essais sont comptés.
@@ -337,6 +338,10 @@ Chaque étape est une opération atomique sur un seul document, sans transaction
 - **Secrets** : `JWT_SECRET` a une valeur de développement dans `backend/.env` ; `APP_SECRET` n'en a une
   qu'en développement (`backend/.env.dev`). Pour tout autre usage qu'une démo locale, définissez-les dans
   `.env` (par exemple `openssl rand -hex 32`), servez l'application en HTTPS et mettez `COOKIE_SECURE=true`.
+- **Derrière un proxy inverse** (Caddy, nginx, l'équilibreur de charge d'un hébergeur) : mettez
+  `REVERSE_PROXY_COUNT=1` et ne laissez que le proxy joindre le frontend (par exemple
+  `FRONTEND_PORT=127.0.0.1:3000` pour un proxy sur la même machine). Sans ce réglage, toutes les connexions
+  sembleraient venir du proxy : 5 échecs sur un email bloqueraient ce compte pour tout le monde.
 
 ## Tests et qualité
 
@@ -347,7 +352,7 @@ développement : lancez-la d'abord avec `make up`.
 |---|---|
 | `make test` | Les deux suites ci-dessous |
 | `make test-back` | PHPUnit : tests unitaires, tests des commandes et tests fonctionnels de chaque route (vrai noyau HTTP, vraie base MongoDB de test, vidée avant chaque test). Le groupe `concurrency` en est exclu. Filtrer avec `make test-back c="--filter LoginTest"` |
-| `make test-front` | Jest, Testing Library et axios-mock-adapter : composants, hooks, client axios, routes BFF, proxy et garde de routes. Mode watch : `make test-front c="--watch"` |
+| `make test-front` | Jest, Testing Library et axios-mock-adapter : composants, hooks, client axios, routes BFF, proxy, garde de routes et choix de l'IP du client. Mode watch : `make test-front c="--watch"` |
 | `make coverage` | Les deux suites avec la couverture de code (pcov côté PHP). Jest échoue sous 80 % |
 | `make lint` | PHPStan niveau 8, PHP-CS-Fixer, ESLint, les types (`next typegen` puis `tsc --noEmit`) et Prettier, sans rien modifier |
 | `make format` | Corrige le style (PHP-CS-Fixer et Prettier) |
@@ -503,7 +508,8 @@ volume) : le démarrage prend quelques minutes de plus. Le frontend réinstalle 
 - **`make concurrency` ou `make e2e` échoue au démarrage.** Leur pile jetable a besoin des ports 3100 et
   8100. Le rapport Playwright d'un échec est dans `frontend/playwright-report/index.html`.
 - **« Trop de tentatives de connexion ».** Après 5 échecs en une minute pour un même email, attendez une
-  minute.
+  minute. Si, derrière un proxy inverse, un compte se bloque pour tout le monde, mettez
+  `REVERSE_PROXY_COUNT=1` (voir [.env.example](.env.example)).
 - **La connexion échoue sans erreur, le cookie n'est pas enregistré.** Avec `COOKIE_SECURE=true`, le cookie
   n'est envoyé qu'en HTTPS. Gardez `false` sur `http://localhost` (Safari refuse les cookies `Secure` en HTTP).
 - **« Votre session a expiré ».** Le jeton dure une heure : reconnectez-vous.
