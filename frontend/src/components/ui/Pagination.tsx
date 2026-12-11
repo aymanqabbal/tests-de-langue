@@ -25,11 +25,11 @@ export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
           <span aria-hidden="true">←</span> Précédent
         </PageLink>
 
-        <p className="text-sm text-zinc-600 @md:hidden">
+        <p className="text-sm text-zinc-600 @lg:hidden">
           Page {Math.min(page, totalPages)} sur {totalPages}
         </p>
 
-        <ul className="hidden items-center gap-1 @md:flex">
+        <ul className="hidden items-center gap-1 @lg:flex">
           {pageItems(page, totalPages).map((item, index) =>
             item === "gap" ? (
               <li key={`gap-${index}`} aria-hidden="true" className="px-2 text-sm text-zinc-400">
@@ -59,20 +59,27 @@ export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
   );
 }
 
-/** The first, last, current and neighbouring pages, with "gap" for the hidden ones */
+/**
+ * Every page when there are 7 or fewer. Beyond that, always 7 entries: the
+ * first, the last and those around the current one, with "gap" for the hidden ones.
+ */
 export function pageItems(page: number, totalPages: number): (number | "gap")[] {
-  const shown = [...new Set([1, page - 1, page, page + 1, totalPages])]
-    .filter((item) => item >= 1 && item <= totalPages)
-    .sort((a, b) => a - b);
+  if (totalPages <= 7) {
+    return range(1, totalPages);
+  }
+  // Near an end, one run of pages takes the place of the second gap
+  if (page <= 4) {
+    return [...range(1, 5), "gap", totalPages];
+  }
+  if (page >= totalPages - 3) {
+    return [1, "gap", ...range(totalPages - 4, totalPages)];
+  }
 
-  return shown.flatMap((item, index) => {
-    const previous = shown[index - 1];
-    if (previous === undefined || item === previous + 1) {
-      return [item];
-    }
-    // A single hidden page takes as much room as the gap: show it instead
-    return item === previous + 2 ? [previous + 1, item] : ["gap" as const, item];
-  });
+  return [1, "gap", ...range(page - 1, page + 1), "gap", totalPages];
+}
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, index) => from + index);
 }
 
 function PageLink({ href, children }: { href: string | null; children: ReactNode }) {

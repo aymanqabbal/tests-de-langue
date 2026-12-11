@@ -5,10 +5,12 @@ const hrefFor = (page: number) => `/reservations?page=${page}`;
 
 describe("pageItems", () => {
   it.each([
-    [1, 3, [1, 2, 3]],
+    // No gap when every page fits, even on the first one
+    [1, 5, [1, 2, 3, 4, 5]],
+    // A long list keeps 7 entries wherever the current page is
+    [1, 10, [1, 2, 3, 4, 5, "gap", 10]],
     [5, 10, [1, "gap", 4, 5, 6, "gap", 10]],
-    // A single hidden page is shown rather than replaced by a gap
-    [4, 7, [1, 2, 3, 4, 5, 6, 7]],
+    [10, 10, [1, "gap", 6, 7, 8, 9, 10]],
   ])("page %d of %d", (page, totalPages, items) => {
     expect(pageItems(page, totalPages)).toEqual(items);
   });
