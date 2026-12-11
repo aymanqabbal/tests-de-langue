@@ -1,3 +1,6 @@
+# Production-like stack: `docker compose up --build --wait`.
+# For development (bind mounts, hot reload, dev dependencies), docker-compose.dev.yml
+# is added on top of this file: the Makefile does it (`make up`).
 name: ets-booking
 
 services:
@@ -7,9 +10,6 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-root}
-    ports:
-      # Only reachable from the host machine (useful for Compass / mongosh).
-      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -22,17 +22,26 @@ services:
   backend:
     build:
       context: ./backend
-      target: dev
+      target: prod
     restart: unless-stopped
     environment:
-      APP_ENV: ${APP_ENV:-dev}
       # Fail fast (3s) instead of the driver's 30s default when MongoDB is unreachable
       MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME:-root}:${MONGO_ROOT_PASSWORD:-root}@mongo:27017/?authSource=admin&serverSelectionTimeoutMS=3000
       MONGODB_DB: ${MONGODB_DB:-ets}
+      # Secrets: passed on when set where Compose runs (shell or .env file),
+      # otherwise the development defaults of backend/.env apply
+      APP_SECRET:
+      JWT_SECRET:
+      # Login throttling counts attempts per client IP: only the Next.js server
+      # may tell the API the IP of its client (X-Forwarded-For)
+      TRUSTED_PROXY_HOST: frontend
+      # Demo data on start, when there are no accounts yet. The passwords are
+      # generated and printed in the logs, unless set here.
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-1}
+      DEMO_ADMIN_PASSWORD:
+      DEMO_USER_PASSWORD:
     ports:
       - "${BACKEND_PORT:-8000}:80"
-    volumes:
-      - ./backend:/app
     depends_on:
       mongo:
         condition: service_healthy
@@ -41,38 +50,32 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      # the first dev start runs composer install
       start_period: 60s
 
   frontend:
     build:
       context: ./frontend
-      target: dev
+      target: prod
     restart: unless-stopped
-    # Forwards stop signals to npm / next and reaps zombie processes
+    # Forwards stop signals to Node.js and reaps zombie processes
     init: true
     environment:
       # The Next.js server calls the API on the Docker network (the browser never does)
       BACKEND_URL: http://backend
+      # Served over plain HTTP here: set to true behind HTTPS
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
-    volumes:
-      - ./frontend:/app
-      # Dependencies and build output stay inside Docker, not in the bind mount
-      - frontend_node_modules:/app/node_modules
-      - /app/.next
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      # Is `next dev` listening? (a plain TCP check, so it doesn't spam the dev logs)
+      # Is the server listening? (a plain TCP check, so it doesn't fill the logs)
       test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10
-      # the first dev start runs npm ci
-      start_period: 120s
+      start_period: 30s
 
 volumes:
   mongo_data:
-  frontend_node_modules:

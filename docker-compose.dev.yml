@@ -1,0 +1,31 @@
+# Development, on top of docker-compose.yml (the Makefile adds it):
+# docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --wait
+# The source code is bind-mounted, with the dev dependencies and hot reload.
+services:
+  mongo:
+    ports:
+      # Only reachable from the host machine (useful for Compass / mongosh).
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+
+  backend:
+    build:
+      target: dev
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      target: dev
+    volumes:
+      - ./frontend:/app
+      # Dependencies and build output stay inside Docker, not in the bind mount
+      - frontend_node_modules:/app/node_modules
+      - /app/.next
+    healthcheck:
+      # the first dev start runs npm ci
+      start_period: 120s
+
+volumes:
+  frontend_node_modules:

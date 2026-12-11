@@ -110,4 +110,41 @@ final class LoginTest extends ApiTestCase
         self::assertProblem(429, 'too_many_attempts');
         self::assertResponseHasHeader('Retry-After');
     }
+
+    public function testThrottlesEachClientOfTheFrontendSeparately(): void
+    {
+        $this->createUser('jane@example.com', 'password123');
+
+        // The test client connects from 127.0.0.1, the trusted frontend host here
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            $this->login('wrong-password', from: '127.0.0.1', forwardedFor: '203.0.113.7');
+        }
+        $this->login('password123', from: '127.0.0.1', forwardedFor: '203.0.113.7');
+        self::assertProblem(429, 'too_many_attempts');
+
+        $this->login('password123', from: '127.0.0.1', forwardedFor: '198.51.100.23');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testIgnoresTheForwardedIpOfOtherClients(): void
+    {
+        $this->createUser('jane@example.com', 'password123');
+
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            $this->login('wrong-password', from: '192.0.2.50', forwardedFor: '203.0.113.'.$attempt);
+            self::assertProblem(401, 'invalid_credentials');
+        }
+
+        $this->login('password123', from: '192.0.2.50', forwardedFor: '203.0.113.99');
+        self::assertProblem(429, 'too_many_attempts');
+    }
+
+    private function login(string $password, string $from, string $forwardedFor): void
+    {
+        $this->client->request('POST', '/api/auth/login', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'REMOTE_ADDR' => $from,
+            'HTTP_X_FORWARDED_FOR' => $forwardedFor,
+        ], content: json_encode(['email' => 'jane@example.com', 'password' => $password], \JSON_THROW_ON_ERROR));
+    }
 }

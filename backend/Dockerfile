@@ -40,3 +40,27 @@ FROM base AS dev
 ENV APP_ENV=dev
 
 RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
+# ---------------------------------------------------------------------------
+# Production image: the code is copied in, without the dev dependencies, with
+# an optimised autoloader and a warmed-up cache
+# ---------------------------------------------------------------------------
+FROM base AS prod
+
+ENV APP_ENV=prod
+
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+COPY --link docker/php/conf.d/20-app.prod.ini $PHP_INI_DIR/conf.d/
+
+# The dependencies first: this layer is only rebuilt when they change
+COPY --link composer.* symfony.* ./
+RUN set -eux; \
+    composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
+
+COPY --link . ./
+RUN set -eux; \
+    mkdir -p var/cache var/log; \
+    composer dump-autoload --classmap-authoritative --no-dev; \
+    composer dump-env prod; \
+    composer run-script --no-dev post-install-cmd; \
+    chmod +x bin/console

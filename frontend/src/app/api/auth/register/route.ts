@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import type { User } from "@/lib/api/types";
-import { backend, type LoginResponse } from "@/lib/server/backend";
+import { backend, forwardedFor, type LoginResponse } from "@/lib/server/backend";
 import { isCrossSiteRequest } from "@/lib/server/csrf";
 import { backendUnavailable, forwardJson, problem, readJson, validationProblem } from "@/lib/server/responses";
 import { setSessionCookie } from "@/lib/server/session-cookie";
@@ -39,7 +39,9 @@ export async function POST(request: NextRequest) {
   }
 
   const { email, password } = registration.data;
-  const login = await backend.post<LoginResponse>("/api/auth/login", { email, password }).catch(() => null);
+  const login = await backend
+    .post<LoginResponse>("/api/auth/login", { email, password }, { headers: forwardedFor(request) })
+    .catch(() => null);
 
   // The account exists anyway: the user can still sign in from the login page
   if (login?.status !== 200) {

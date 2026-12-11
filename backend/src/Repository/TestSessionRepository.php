@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Document\Reservation;
 use App\Document\TestSession;
 use App\Dto\Request\AdminSessionListQuery;
 use App\Dto\Request\SessionListQuery;
@@ -147,6 +148,40 @@ class TestSessionRepository extends ServiceDocumentRepository
             ->field('reservedCount')->inc(-1)
             ->getQuery()
             ->execute();
+    }
+
+    /**
+     * Sets the booked seat count of every session to its number of
+     * reservations, and returns how many counts were wrong.
+     *
+     * A booking interrupted between taking the seat and saving the
+     * reservation leaves a seat taken for nobody: this gives it back. It is a
+     * repair tool: a booking made while it runs may be counted wrong, so run
+     * it when the app is idle.
+     */
+    public function recountReservedSeats(): int
+    {
+        $documentManager = $this->getDocumentManager();
+
+        $reserved = [];
+        $groups = $documentManager->getDocumentCollection(Reservation::class)->aggregate([
+            ['$group' => ['_id' => '$session_id', 'count' => ['$sum' => 1]]],
+        ]);
+        foreach ($groups as $group) {
+            $reserved[(string) $group['_id']] = $group['count'];
+        }
+
+        $sessions = $documentManager->getDocumentCollection(TestSession::class);
+        $fixed = 0;
+        foreach ($sessions->find([], ['projection' => ['reservedCount' => 1]]) as $session) {
+            $count = $reserved[(string) $session['_id']] ?? 0;
+            if ($count !== $session['reservedCount']) {
+                $sessions->updateOne(['_id' => $session['_id']], ['$set' => ['reservedCount' => $count]]);
+                ++$fixed;
+            }
+        }
+
+        return $fixed;
     }
 
     /**

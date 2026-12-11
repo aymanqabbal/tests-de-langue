@@ -9,6 +9,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The production image only ships the server Next.js traces (see the Dockerfile)
+  output: "standalone",
   poweredByHeader: false,
   // Next.js otherwise (re)writes an AGENTS.md file at the project root on `next dev`
   agentRules: false,

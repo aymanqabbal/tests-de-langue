@@ -1,12 +1,14 @@
-# Shortcuts for the Docker Compose stack. Run `make` to list them.
+# Shortcuts for the development stack. Run `make` to list them.
+# A plain `docker compose up` runs the production images: the dev override
+# (bind mounts, hot reload, dev dependencies) is added here.
 
-COMPOSE = docker compose
+COMPOSE = docker compose -f docker-compose.yml -f docker-compose.dev.yml
 BACKEND = $(COMPOSE) exec backend
 FRONTEND = $(COMPOSE) exec frontend
 CONSOLE = $(BACKEND) php bin/console
 
 .DEFAULT_GOAL := help
-.PHONY: help up build down restart logs ps sh composer console npm mongo test test-back test-front
+.PHONY: help up prod build down restart logs ps sh composer console npm mongo seed reset test test-back test-front
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -14,8 +16,11 @@ help: ## List the available commands
 
 # --- Stack -------------------------------------------------------------------
 
-up: ## Start the stack and wait until it is healthy
-	$(COMPOSE) up -d --wait
+up: ## Start the dev stack and wait until it is healthy
+	$(COMPOSE) up -d --build --wait
+
+prod: ## Start the production images instead (what `docker compose up` runs)
+	docker compose up -d --build --wait
 
 build: ## Rebuild the images
 	$(COMPOSE) build
@@ -23,9 +28,9 @@ build: ## Rebuild the images
 down: ## Stop the stack
 	$(COMPOSE) down
 
-restart: ## Restart the stack
+restart: ## Restart the dev stack
 	$(COMPOSE) down
-	$(COMPOSE) up -d --wait
+	$(COMPOSE) up -d --build --wait
 
 logs: ## Follow the logs (one service: make logs s=backend)
 	$(COMPOSE) logs -f $(s)
@@ -53,6 +58,12 @@ npm: ## Run npm in the frontend (make npm c="install axios")
 
 mongo: ## Open a mongosh shell on the app database
 	$(COMPOSE) exec mongo sh -c 'mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin ets'
+
+seed: ## Add the demo data, if there are no accounts yet
+	$(CONSOLE) app:demo:seed
+
+reset: ## Delete all the data, then add the demo data again
+	$(CONSOLE) app:demo:seed --force
 
 # --- Tests -------------------------------------------------------------------
 

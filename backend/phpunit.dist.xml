@@ -17,6 +17,11 @@
         <!-- Forced: the Docker environment defines MONGODB_DB for the dev database,
              and real environment variables win over .env.test -->
         <server name="MONGODB_DB" value="ets_test" force="true" />
+        <!-- The test client sends its requests from 127.0.0.1: it plays the frontend server -->
+        <server name="TRUSTED_PROXY_HOST" value="localhost" force="true" />
+        <!-- The seed command generates the demo passwords -->
+        <server name="DEMO_ADMIN_PASSWORD" value="" force="true" />
+        <server name="DEMO_USER_PASSWORD" value="" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 

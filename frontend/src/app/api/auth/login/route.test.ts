@@ -55,6 +55,16 @@ describe("POST /api/auth/login", () => {
     expect(response.headers.get("retry-after")).toBe("60");
   });
 
+  it("tells the API the client's IP, which the throttling counts on", async () => {
+    backendMock.onPost("/api/auth/login").reply(401, {});
+    // Node.js writes IPv4 clients as IPv4-mapped IPv6 addresses
+    const headers = { "x-forwarded-for": "::ffff:203.0.113.7" };
+
+    await POST(appRequest("/api/auth/login", { method: "POST", body: credentials, headers }));
+
+    expect(backendMock.history.post[0].headers?.["X-Forwarded-For"]).toBe("203.0.113.7");
+  });
+
   it("refuses requests sent from another site", async () => {
     const request = appRequest("/api/auth/login", {
       method: "POST",

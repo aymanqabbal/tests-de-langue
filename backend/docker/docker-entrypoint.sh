@@ -11,6 +11,11 @@ fi
 if [ "$1" = 'frankenphp' ]; then
     # Create / update the MongoDB indexes declared on the documents (unique email, ...)
     php bin/console doctrine:mongodb:schema:update --skip-search-indexes --no-interaction
+
+    # Demo accounts, sessions and reservations, only when there are no accounts yet
+    if [ "${SEED_DEMO_DATA:-0}" = '1' ]; then
+        php bin/console app:demo:seed --no-interaction
+    fi
 fi
 
 exec docker-php-entrypoint "$@"
