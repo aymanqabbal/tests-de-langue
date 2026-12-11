@@ -22,12 +22,7 @@ export function TextField({ label, error, hint, id, className, ...inputProps }: 
       <Label htmlFor={inputId} className="text-zinc-800">
         {label}
       </Label>
-      <Input
-        id={inputId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        {...inputProps}
-      />
+      <Input id={inputId} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...inputProps} />
       {hint ? (
         <p id={hintId} className="text-xs text-zinc-500">
           {hint}

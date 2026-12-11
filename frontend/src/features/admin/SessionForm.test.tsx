@@ -13,11 +13,17 @@ afterEach(() => {
   httpMock.reset();
 });
 
-function problem(status: number, code: string, violations?: { propertyPath: string; message: string; code?: string }[]) {
+function problem(
+  status: number,
+  code: string,
+  violations?: { propertyPath: string; message: string; code?: string }[],
+) {
   return [status, { type: "about:blank", title: "Error", status, code, detail: code, violations }] as const;
 }
 
-async function fillIn(values: Partial<Record<"language" | "date" | "time" | "timezone" | "location" | "capacity", string>>) {
+async function fillIn(
+  values: Partial<Record<"language" | "date" | "time" | "timezone" | "location" | "capacity", string>>,
+) {
   const events = userEvent.setup();
   if (values.language !== undefined) {
     await events.selectOptions(screen.getByLabelText("Langue"), values.language);
@@ -174,7 +180,9 @@ describe("SessionForm", () => {
       const events = await fillIn({ capacity: "6" });
       await events.click(screen.getByRole("button", { name: "Enregistrer" }));
 
-      expect(await screen.findByText("Le nombre de places ne peut pas être inférieur au nombre de réservations.")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Le nombre de places ne peut pas être inférieur au nombre de réservations."),
+      ).toBeInTheDocument();
       expect(screen.getByLabelText("Nombre de places")).toHaveFocus();
     });
 

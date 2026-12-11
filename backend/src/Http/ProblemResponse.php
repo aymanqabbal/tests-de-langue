@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class ProblemResponse extends JsonResponse
 {
     /**
-     * @param array<string, mixed>                $extra   additional members (e.g. "violations")
+     * @param array<string, mixed>               $extra   additional members (e.g. "violations")
      * @param array<string, string|list<string>> $headers
      */
     public function __construct(int $status, string $code, string $detail, array $extra = [], array $headers = [])

@@ -24,10 +24,7 @@ type Settled<T> = {
  * value). Starting a request aborts the previous one, so a slow answer for
  * page 2 can't replace the answer for page 3 the user asked for afterwards.
  */
-export function useApiQuery<P, T>(
-  fetcher: (params: P, signal: AbortSignal) => Promise<T>,
-  params: P,
-): ApiQuery<T> {
+export function useApiQuery<P, T>(fetcher: (params: P, signal: AbortSignal) => Promise<T>, params: P): ApiQuery<T> {
   const [version, setVersion] = useState(0);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
   const key = `${JSON.stringify(params)}#${version}`;

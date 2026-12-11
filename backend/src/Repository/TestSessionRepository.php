@@ -13,6 +13,8 @@ use App\Model\SessionSchedule;
 use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
 use Doctrine\Bundle\MongoDBBundle\Repository\ServiceDocumentRepository;
 use Doctrine\ODM\MongoDB\Query\Builder;
+use MongoDB\BSON\ObjectId;
+use MongoDB\DeleteResult;
 
 /**
  * @extends ServiceDocumentRepository<TestSession>
@@ -112,7 +114,7 @@ class TestSessionRepository extends ServiceDocumentRepository
             ->getQuery()
             ->execute();
 
-        return $result->getDeletedCount() > 0;
+        return $result instanceof DeleteResult && $result->getDeletedCount() > 0;
     }
 
     /**
@@ -167,12 +169,14 @@ class TestSessionRepository extends ServiceDocumentRepository
         $groups = $documentManager->getDocumentCollection(Reservation::class)->aggregate([
             ['$group' => ['_id' => '$session_id', 'count' => ['$sum' => 1]]],
         ]);
+        /** @var array{_id: ObjectId, count: int} $group */
         foreach ($groups as $group) {
             $reserved[(string) $group['_id']] = $group['count'];
         }
 
         $sessions = $documentManager->getDocumentCollection(TestSession::class);
         $fixed = 0;
+        /** @var array{_id: ObjectId, reservedCount: int} $session */
         foreach ($sessions->find([], ['projection' => ['reservedCount' => 1]]) as $session) {
             $count = $reserved[(string) $session['_id']] ?? 0;
             if ($count !== $session['reservedCount']) {
@@ -214,8 +218,9 @@ class TestSessionRepository extends ServiceDocumentRepository
     private function page(callable $filter, string $order, int $offset, int $limit): array
     {
         $total = $filter()->count()->getQuery()->execute();
+        \assert(\is_int($total));
 
-        /** @var list<TestSession> $sessions */
+        /** @var array<TestSession> $sessions */
         $sessions = $filter()
             // The id makes the order stable between sessions starting at the same time
             ->sort(['date' => $order, 'time' => $order, 'startsAt' => $order, 'id' => $order])
@@ -224,6 +229,6 @@ class TestSessionRepository extends ServiceDocumentRepository
             ->getQuery()
             ->toArray();
 
-        return [array_values($sessions), (int) $total];
+        return [array_values($sessions), $total];
     }
 }

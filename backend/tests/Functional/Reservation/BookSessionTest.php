@@ -104,6 +104,7 @@ final class BookSessionTest extends ApiTestCase
         $reservations->expects(self::once())->method('isBooked')->willReturn(false);
         $service = new ReservationService($reservations, static::getContainer()->get(TestSessionRepository::class), new MockClock(self::NOW));
         $user = $this->documentManager()->find(User::class, $this->user->getId());
+        self::assertNotNull($user);
 
         try {
             $service->reserve($user, (string) $session->getId());
@@ -115,9 +116,9 @@ final class BookSessionTest extends ApiTestCase
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    private function book(string $sessionId): ?array
+    private function book(string $sessionId): array
     {
         return $this->requestJson('POST', '/api/reservations', ['sessionId' => $sessionId], $this->token);
     }
@@ -126,6 +127,9 @@ final class BookSessionTest extends ApiTestCase
     {
         $this->documentManager()->clear();
 
-        return $this->documentManager()->find(TestSession::class, $session->getId())->getReservedCount();
+        $session = $this->documentManager()->find(TestSession::class, $session->getId());
+        self::assertNotNull($session);
+
+        return $session->getReservedCount();
     }
 }

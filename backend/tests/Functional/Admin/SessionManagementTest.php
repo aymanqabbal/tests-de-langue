@@ -236,15 +236,15 @@ final class SessionManagementTest extends ApiTestCase
     }
 
     /**
-     * @param array<string, mixed>|null $body
+     * @param array<string, mixed> $body
      *
      * @return list<array{propertyPath: string, code: string|null}>
      */
-    private function violationCodes(?array $body): array
+    private function violationCodes(array $body): array
     {
-        return array_map(
+        return array_values(array_map(
             static fn (array $violation): array => ['propertyPath' => $violation['propertyPath'], 'code' => $violation['code'] ?? null],
             $body['violations'] ?? [],
-        );
+        ));
     }
 }

@@ -28,7 +28,12 @@ export function bearer(token: string): { Authorization: string } {
  * the frontend host, and the client can't set it (docker/real-client-ip.cjs).
  */
 export function forwardedFor(request: Request): { "X-Forwarded-For"?: string } {
-  const ip = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim().replace(/^::ffff:/, "");
+  const ip = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")
+    .at(-1)
+    ?.trim()
+    .replace(/^::ffff:/, "");
 
   return ip ? { "X-Forwarded-For": ip } : {};
 }

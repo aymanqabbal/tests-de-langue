@@ -32,11 +32,13 @@ describe("POST /api/auth/login", () => {
   });
 
   it("forwards the API's refusal without setting a cookie", async () => {
-    backendMock.onPost("/api/auth/login").reply(
-      401,
-      { status: 401, code: "invalid_credentials", detail: "Invalid email or password." },
-      { "content-type": "application/problem+json" },
-    );
+    backendMock
+      .onPost("/api/auth/login")
+      .reply(
+        401,
+        { status: 401, code: "invalid_credentials", detail: "Invalid email or password." },
+        { "content-type": "application/problem+json" },
+      );
 
     const response = await POST(appRequest("/api/auth/login", { method: "POST", body: credentials }));
 
@@ -47,7 +49,9 @@ describe("POST /api/auth/login", () => {
   });
 
   it("forwards the throttling delay", async () => {
-    backendMock.onPost("/api/auth/login").reply(429, { status: 429, code: "too_many_attempts" }, { "retry-after": "60" });
+    backendMock
+      .onPost("/api/auth/login")
+      .reply(429, { status: 429, code: "too_many_attempts" }, { "retry-after": "60" });
 
     const response = await POST(appRequest("/api/auth/login", { method: "POST", body: credentials }));
 

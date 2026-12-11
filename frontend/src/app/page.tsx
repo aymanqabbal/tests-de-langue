@@ -8,8 +8,7 @@ export default function Home() {
       <Logo />
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Réservez votre session d’examen</h1>
       <p className="text-lg text-zinc-600">
-        Consultez les sessions disponibles, réservez votre place et retrouvez toutes vos réservations au même
-        endroit.
+        Consultez les sessions disponibles, réservez votre place et retrouvez toutes vos réservations au même endroit.
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <Link

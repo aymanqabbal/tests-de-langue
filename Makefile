@@ -8,7 +8,7 @@ FRONTEND = $(COMPOSE) exec frontend
 CONSOLE = $(BACKEND) php bin/console
 
 .DEFAULT_GOAL := help
-.PHONY: help up prod build down restart logs ps sh composer console npm mongo seed reset test test-back test-front
+.PHONY: help up prod build down restart logs ps sh composer console npm mongo seed reset test test-back test-front coverage lint format
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -74,3 +74,21 @@ test-back: ## Run the backend tests (make test-back c="--filter LoginTest")
 
 test-front: ## Run the frontend tests (make test-front c="--watch")
 	$(FRONTEND) npm test -- $(c)
+
+coverage: ## Run both test suites with code coverage (Jest fails below 80%)
+	$(COMPOSE) exec -e APP_ENV=test backend php bin/phpunit --coverage-text --only-summary-for-coverage-text
+	$(FRONTEND) npm run test:coverage
+
+# --- Code quality ------------------------------------------------------------
+
+lint: ## Check types and code style, without changing any file
+	$(CONSOLE) cache:warmup --quiet
+	$(BACKEND) vendor/bin/phpstan analyse --memory-limit=1G
+	$(BACKEND) vendor/bin/php-cs-fixer check --show-progress=none
+	$(FRONTEND) npm run lint
+	$(FRONTEND) npm run typecheck
+	$(FRONTEND) npm run format:check
+
+format: ## Fix the code style (PHP-CS-Fixer and Prettier)
+	$(BACKEND) vendor/bin/php-cs-fixer fix --show-progress=none
+	$(FRONTEND) npm run format

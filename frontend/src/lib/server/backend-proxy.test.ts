@@ -76,7 +76,9 @@ describe("proxyToBackend", () => {
   });
 
   it("clears the cookie when the API refuses the token", async () => {
-    backendMock.onGet("/api/me").reply(401, json({ code: "token_expired" }), { "content-type": "application/problem+json" });
+    backendMock
+      .onGet("/api/me")
+      .reply(401, json({ code: "token_expired" }), { "content-type": "application/problem+json" });
 
     const response = await proxyToBackend(appRequest("/api/me", { cookie: session }), ["me"]);
 

@@ -11,21 +11,21 @@ export function SessionCard({ session, action }: { session: TestSession; action?
   return (
     <Card asChild className="gap-3 p-4 @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-6 @lg:p-5">
       <article>
-      <div className="min-w-0 space-y-1">
-        <h3 className="font-semibold text-zinc-900">{languageLabel(session.language)}</h3>
-        <p className="text-sm text-zinc-700">
-          <time dateTime={session.startsAt}>
-            {formatLocalDate(session.date)} · {session.time}
-          </time>{" "}
-          <span className="whitespace-nowrap text-zinc-500">(heure locale)</span>
-        </p>
-        <p className="text-sm break-words text-zinc-600">{session.location}</p>
-      </div>
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-semibold text-zinc-900">{languageLabel(session.language)}</h3>
+          <p className="text-sm text-zinc-700">
+            <time dateTime={session.startsAt}>
+              {formatLocalDate(session.date)} · {session.time}
+            </time>{" "}
+            <span className="whitespace-nowrap text-zinc-500">(heure locale)</span>
+          </p>
+          <p className="text-sm break-words text-zinc-600">{session.location}</p>
+        </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 @lg:justify-end">
-        <SeatsBadge session={session} />
-        {action}
-      </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 @lg:justify-end">
+          <SeatsBadge session={session} />
+          {action}
+        </div>
       </article>
     </Card>
   );

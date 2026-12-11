@@ -31,7 +31,9 @@ export async function POST(request: NextRequest) {
 
   let response;
   try {
-    response = await backend.post<LoginResponse>("/api/auth/login", credentials.data, { headers: forwardedFor(request) });
+    response = await backend.post<LoginResponse>("/api/auth/login", credentials.data, {
+      headers: forwardedFor(request),
+    });
   } catch (error) {
     return backendUnavailable(error);
   }

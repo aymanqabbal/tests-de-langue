@@ -9,6 +9,7 @@ use App\Document\TestSession;
 use App\Document\User;
 use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
 use Doctrine\Bundle\MongoDBBundle\Repository\ServiceDocumentRepository;
+use MongoDB\DeleteResult;
 
 /**
  * @extends ServiceDocumentRepository<Reservation>
@@ -110,6 +111,6 @@ class ReservationRepository extends ServiceDocumentRepository
             ->execute();
         $this->getDocumentManager()->detach($reservation);
 
-        return $result->getDeletedCount() > 0;
+        return $result instanceof DeleteResult && $result->getDeletedCount() > 0;
     }
 }

@@ -1,0 +1,15 @@
+parameters:
+    level: 8
+    paths:
+        - src/
+        - tests/
+    tmpDir: var/cache/phpstan
+    symfony:
+        # Lets PHPStan know the type of each service; `make lint` warms the dev cache first
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    ignoreErrors:
+        # Document ids are written by Doctrine ODM when a document is persisted
+        -
+            identifier: property.unusedType
+            path: src/Document/*
+            message: '#::\$id \(string\|null\) is never assigned string#'

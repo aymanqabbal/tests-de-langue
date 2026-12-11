@@ -56,8 +56,8 @@ export function DeleteSessionDialog({ session, onClose, onDeleted, onConflict }:
       <Modal title="Suppression impossible" onClose={onClose}>
         {summary}
         <p className="text-sm text-zinc-700">
-          Cette session a {reservationCountLabel(reserved)} : elle ne peut pas être supprimée. Vous
-          pouvez toujours modifier ses informations.
+          Cette session a {reservationCountLabel(reserved)} : elle ne peut pas être supprimée. Vous pouvez toujours
+          modifier ses informations.
         </p>
         <div className="flex justify-end">
           <Button variant="outline" onClick={onClose} autoFocus>

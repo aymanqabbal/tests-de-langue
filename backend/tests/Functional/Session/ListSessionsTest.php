@@ -127,10 +127,7 @@ final class ListSessionsTest extends ApiTestCase
      */
     private function list(string $query = ''): array
     {
-        $body = $this->requestJson('GET', '/api/sessions?'.$query, token: $this->token);
-        self::assertIsArray($body);
-
-        return $body;
+        return $this->requestJson('GET', '/api/sessions?'.$query, token: $this->token);
     }
 
     /**

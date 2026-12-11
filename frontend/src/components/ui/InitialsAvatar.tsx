@@ -6,7 +6,10 @@ function initials(name: string): string {
   const kept = words.length > 1 ? [words[0], words[words.length - 1]] : words;
 
   // Array.from keeps a character outside the basic plane in one piece
-  return kept.map((word) => Array.from(word)[0]).join("").toUpperCase();
+  return kept
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toUpperCase();
 }
 
 /** A circle with someone's initials. Decorative: their name is always next to it. */

@@ -5,9 +5,7 @@ describe("Home page", () => {
   it("introduces the booking service", () => {
     render(<Home />);
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Réservez votre session d’examen" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Réservez votre session d’examen" })).toBeInTheDocument();
   });
 
   it("links to the login and registration pages", () => {

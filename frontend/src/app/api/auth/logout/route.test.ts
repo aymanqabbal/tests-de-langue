@@ -15,7 +15,9 @@ describe("POST /api/auth/logout", () => {
   it("revokes the token and clears the cookie", async () => {
     backendMock.onPost("/api/auth/logout").reply(204);
 
-    const response = await POST(appRequest("/api/auth/logout", { method: "POST", cookie: `${SESSION_COOKIE}=the.jwt.token` }));
+    const response = await POST(
+      appRequest("/api/auth/logout", { method: "POST", cookie: `${SESSION_COOKIE}=the.jwt.token` }),
+    );
 
     expect(response.status).toBe(204);
     expect(backendMock.history.post[0].headers?.Authorization).toBe("Bearer the.jwt.token");
@@ -25,7 +27,9 @@ describe("POST /api/auth/logout", () => {
   it("clears the cookie even when the API is down", async () => {
     backendMock.onPost("/api/auth/logout").networkError();
 
-    const response = await POST(appRequest("/api/auth/logout", { method: "POST", cookie: `${SESSION_COOKIE}=the.jwt.token` }));
+    const response = await POST(
+      appRequest("/api/auth/logout", { method: "POST", cookie: `${SESSION_COOKIE}=the.jwt.token` }),
+    );
 
     expect(response.status).toBe(204);
     expect(response.headers.get("set-cookie")).toMatch(new RegExp(`^${SESSION_COOKIE}=;`));

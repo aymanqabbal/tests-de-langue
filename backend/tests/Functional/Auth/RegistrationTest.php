@@ -19,7 +19,6 @@ final class RegistrationTest extends ApiTestCase
         ]);
 
         self::assertResponseStatusCodeSame(201);
-        self::assertIsArray($body);
         self::assertMatchesRegularExpression('/^[0-9a-f]{24}$/', $body['id']);
         self::assertSame('Jane Doe', $body['name']);
         self::assertSame('jane.doe@example.com', $body['email']);

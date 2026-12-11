@@ -18,7 +18,7 @@ final class RecountSeatsCommandTest extends KernelTestCase
 
     public function testRebuildsTheSeatCountsFromTheReservations(): void
     {
-        self::bootKernel();
+        $kernel = self::bootKernel();
         $this->resetDatabase();
         // A seat taken by a booking that never saved its reservation
         $drifted = $this->createSession(reserved: 2);
@@ -27,7 +27,7 @@ final class RecountSeatsCommandTest extends KernelTestCase
         $right = $this->createSession(time: '16:00');
         $this->documentManager()->flush();
 
-        $command = new CommandTester((new Application(self::$kernel))->find('app:sessions:recount'));
+        $command = new CommandTester((new Application($kernel))->find('app:sessions:recount'));
         $exitCode = $command->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);

@@ -19,10 +19,7 @@ type MyReservationsProps = {
 };
 
 export function MyReservations({ version, onCancel }: MyReservationsProps) {
-  const { data, error, refetch } = useApiQuery(
-    (_: number, signal) => listMyReservations(signal),
-    version,
-  );
+  const { data, error, refetch } = useApiQuery((_: number, signal) => listMyReservations(signal), version);
 
   if (error) {
     return <RetryAlert message={errorMessage(error)} onRetry={refetch} />;
@@ -52,7 +49,12 @@ export function MyReservations({ version, onCancel }: MyReservationsProps) {
 
   return (
     <div className="space-y-5">
-      <ReservationGroup title="À venir" reservations={upcoming} empty="Aucune réservation à venir." onCancel={onCancel} />
+      <ReservationGroup
+        title="À venir"
+        reservations={upcoming}
+        empty="Aucune réservation à venir."
+        onCancel={onCancel}
+      />
       {past.length > 0 ? <ReservationGroup title="Passées" reservations={past} onCancel={onCancel} /> : null}
     </div>
   );

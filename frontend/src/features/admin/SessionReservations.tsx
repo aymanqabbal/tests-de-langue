@@ -89,7 +89,8 @@ export function SessionReservations({ id }: { id: string }) {
                     <p className="font-semibold break-words text-zinc-900">{reservation.user.name}</p>
                     <p className="text-sm break-all text-zinc-700">{reservation.user.email}</p>
                     <p className="text-sm text-zinc-600">
-                      Réservée le <time dateTime={reservation.reservedAt}>{formatLongDate(reservation.reservedAt)}</time>
+                      Réservée le{" "}
+                      <time dateTime={reservation.reservedAt}>{formatLongDate(reservation.reservedAt)}</time>
                     </p>
                   </div>
                 </div>

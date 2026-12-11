@@ -29,11 +29,7 @@ export function SessionFiltersForm({ filters, onChange, showAvailable = true }: 
 
   return (
     <Card asChild className="@container block p-4">
-      <form
-        role="search"
-        aria-label="Filtrer les sessions"
-        onSubmit={(event) => event.preventDefault()}
-      >
+      <form role="search" aria-label="Filtrer les sessions" onSubmit={(event) => event.preventDefault()}>
         <div className={cn("grid grid-cols-2 items-end gap-3 @lg:grid-cols-3", showAvailable && "@4xl:grid-cols-4")}>
           <SelectField
             label="Langue"

@@ -116,7 +116,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function getUserIdentifier(): string
     {
-        if (null === $this->id) {
+        if (null === $this->id || '' === $this->id) {
             throw new \LogicException('A user must be persisted before it can be authenticated.');
         }
 

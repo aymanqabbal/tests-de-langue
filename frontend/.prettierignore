@@ -1,0 +1,8 @@
+# Generated, or rewritten by Next.js
+.next/
+.swc/
+cache/
+coverage/
+package-lock.json
+next-env.d.ts
+tsconfig.json

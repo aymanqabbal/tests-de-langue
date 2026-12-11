@@ -41,6 +41,9 @@ ENV APP_ENV=dev
 
 RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 
+# Code coverage for PHPUnit (`make coverage`)
+RUN install-php-extensions pcov
+
 # ---------------------------------------------------------------------------
 # Production image: the code is copied in, without the dev dependencies, with
 # an optimised autoloader and a warmed-up cache

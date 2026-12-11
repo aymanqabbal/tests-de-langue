@@ -40,6 +40,8 @@ final class AdminSessionController
     }
 
     /**
+     * Upcoming or past sessions, for the admin pages.
+     *
      * GET /api/admin/sessions?period=upcoming|past&page=1&limit=10&language=&from=&to=
      */
     #[Route('', name: 'list', methods: ['GET'])]

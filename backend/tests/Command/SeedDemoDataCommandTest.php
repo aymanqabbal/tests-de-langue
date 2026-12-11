@@ -25,9 +25,9 @@ final class SeedDemoDataCommandTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
+        $kernel = self::bootKernel();
         $this->resetDatabase();
-        $this->command = new CommandTester((new Application(self::$kernel))->find('app:demo:seed'));
+        $this->command = new CommandTester((new Application($kernel))->find('app:demo:seed'));
     }
 
     public function testFillsAnEmptyDatabase(): void

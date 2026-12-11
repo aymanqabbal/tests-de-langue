@@ -27,7 +27,11 @@ afterEach(() => {
 
 describe("ReservationsBoard", () => {
   it("books a session and shows it among my reservations", async () => {
-    httpMock.onGet("/sessions").replyOnce(200, sessionPage([open])).onGet("/sessions").reply(200, sessionPage([booked]));
+    httpMock
+      .onGet("/sessions")
+      .replyOnce(200, sessionPage([open]))
+      .onGet("/sessions")
+      .reply(200, sessionPage([booked]));
     httpMock
       .onGet("/me/reservations")
       .replyOnce(200, { items: [] })
@@ -49,7 +53,11 @@ describe("ReservationsBoard", () => {
 
   it("explains why a booking was refused and reloads the list", async () => {
     const full = testSession({ id: "a1", seatsLeft: 0, isFull: true });
-    httpMock.onGet("/sessions").replyOnce(200, sessionPage([open])).onGet("/sessions").reply(200, sessionPage([full]));
+    httpMock
+      .onGet("/sessions")
+      .replyOnce(200, sessionPage([open]))
+      .onGet("/sessions")
+      .reply(200, sessionPage([full]));
     httpMock.onGet("/me/reservations").reply(200, { items: [] });
     httpMock.onPost("/reservations").reply(409, { status: 409, code: "session_full", detail: "" });
     const events = userEvent.setup();

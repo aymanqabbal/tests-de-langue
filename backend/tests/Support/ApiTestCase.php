@@ -36,13 +36,13 @@ abstract class ApiTestCase extends WebTestCase
     }
 
     /**
-     * Sends a JSON request and returns the decoded JSON response (null when empty).
+     * Sends a JSON request and returns the decoded JSON response (empty when there is no body).
      *
      * @param array<string, mixed>|null $payload
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    protected function requestJson(string $method, string $uri, ?array $payload = null, ?string $token = null): ?array
+    protected function requestJson(string $method, string $uri, ?array $payload = null, ?string $token = null): array
     {
         $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         if (null !== $token) {
@@ -55,13 +55,19 @@ abstract class ApiTestCase extends WebTestCase
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    protected function responseJson(): ?array
+    protected function responseJson(): array
     {
         $content = (string) $this->client->getResponse()->getContent();
+        if ('' === $content) {
+            return [];
+        }
 
-        return '' === $content ? null : json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+        $data = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
     }
 
     protected static function assertProblem(int $status, string $code): void
@@ -69,7 +75,9 @@ abstract class ApiTestCase extends WebTestCase
         self::assertResponseStatusCodeSame($status);
         self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
 
-        $body = json_decode((string) static::getClient()?->getResponse()->getContent(), true);
+        $client = static::getClient();
+        self::assertInstanceOf(KernelBrowser::class, $client);
+        $body = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertIsArray($body);
         self::assertSame($code, $body['code'] ?? null);
         self::assertSame($status, $body['status'] ?? null);

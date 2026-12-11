@@ -42,7 +42,9 @@ describe("AdminSessionList", () => {
       within(second).getByRole("link", { name: "Modifier la session de français du vendredi 15 janvier 2027 à 09:30" }),
     ).toHaveAttribute("href", "/admin/sessions/b2");
     expect(
-      within(first).getByRole("button", { name: "Supprimer la session d’allemand du vendredi 15 janvier 2027 à 09:30" }),
+      within(first).getByRole("button", {
+        name: "Supprimer la session d’allemand du vendredi 15 janvier 2027 à 09:30",
+      }),
     ).toBeInTheDocument();
     expect(httpMock.history.get[0].params).toEqual({ period: "upcoming", page: 1, limit: 10 });
     expect(screen.getByRole("link", { name: "À venir" })).toHaveAttribute("aria-current", "page");
@@ -68,7 +70,13 @@ describe("AdminSessionList", () => {
     render(<AdminSessionList />);
 
     await screen.findByRole("article");
-    expect(httpMock.history.get[0].params).toEqual({ period: "past", page: 2, limit: 10, language: "de", from: "2027-01-01" });
+    expect(httpMock.history.get[0].params).toEqual({
+      period: "past",
+      page: 2,
+      limit: 10,
+      language: "de",
+      from: "2027-01-01",
+    });
     expect(screen.queryByLabelText("Places disponibles uniquement")).not.toBeInTheDocument();
     // Switching period keeps the filters
     expect(screen.getByRole("link", { name: "À venir" })).toHaveAttribute(

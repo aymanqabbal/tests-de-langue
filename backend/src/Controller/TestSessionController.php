@@ -30,7 +30,9 @@ final class TestSessionController
     }
 
     /**
-     * Upcoming sessions, by local date and time: GET /api/sessions?page=2&limit=10&language=fr&from=2027-01-01&to=2027-01-31&available=1
+     * Upcoming sessions, by local date and time.
+     *
+     * GET /api/sessions?page=2&limit=10&language=fr&from=2027-01-01&to=2027-01-31&available=1
      */
     #[Route('', name: 'list', methods: ['GET'])]
     public function list(
