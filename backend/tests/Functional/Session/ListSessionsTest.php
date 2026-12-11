@@ -41,6 +41,8 @@ final class ListSessionsTest extends ApiTestCase
             'capacity' => 12,
             'seatsLeft' => 7,
             'isFull' => false,
+            'bookedByMe' => false,
+            'myReservationId' => null,
         ]], $body['items']);
         self::assertSame(['page' => 1, 'limit' => 10, 'totalItems' => 1, 'totalPages' => 1], $body['pagination']);
     }

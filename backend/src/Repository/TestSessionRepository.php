@@ -115,6 +115,41 @@ class TestSessionRepository extends ServiceDocumentRepository
     }
 
     /**
+     * Takes one seat, if the session hasn't started and still has one.
+     *
+     * The check and the increment are a single atomic update: when several
+     * people go for the last seat at once, only one of them gets it.
+     *
+     * @return bool false when the session doesn't exist, has started or is full
+     */
+    public function claimSeat(string $id, \DateTimeImmutable $now): bool
+    {
+        return null !== $this->createQueryBuilder()
+            ->findAndUpdate()
+            ->returnNew()
+            ->refresh()
+            ->field('id')->equals($id)
+            ->field('startsAt')->gt($now)
+            ->addAnd(['$expr' => ['$lt' => ['$reservedCount', '$capacity']]])
+            ->field('reservedCount')->inc(1)
+            ->getQuery()
+            ->execute();
+    }
+
+    public function releaseSeat(string $id): void
+    {
+        $this->createQueryBuilder()
+            ->findAndUpdate()
+            ->returnNew()
+            ->refresh()
+            ->field('id')->equals($id)
+            ->field('reservedCount')->gt(0)
+            ->field('reservedCount')->inc(-1)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * A query for the sessions in the language and the date range asked for.
      */
     private function filtered(SessionListQuery|AdminSessionListQuery $query): Builder

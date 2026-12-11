@@ -19,18 +19,15 @@ export function AppHeader() {
     links.push({ href: "/admin", label: "Administration" });
   }
 
-  // Small screens: logo and logout on the first row, the links on a second one
+  // Always a single row: below md there is no room for the logo too
   return (
-    <header className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6">
-        <Link href="/reservations" className="text-sm font-semibold tracking-wide text-blue-700 uppercase">
+    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white">
+      <div className="mx-auto flex max-w-6xl items-center gap-x-2 py-3 pr-4 pl-2 sm:px-6 md:gap-x-8">
+        <Link href="/reservations" className="hidden text-sm font-semibold tracking-wide text-blue-700 uppercase md:block">
           Tests de langue
         </Link>
 
-        <nav
-          aria-label="Navigation principale"
-          className="order-last -mx-2 flex w-[calc(100%+1rem)] gap-1 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto"
-        >
+        <nav aria-label="Navigation principale" className="flex min-w-0 gap-1 overflow-x-auto">
           {links.map(({ href, label }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
 
@@ -40,7 +37,7 @@ export function AppHeader() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3",
+                  "rounded-md px-2 py-2 text-[0.8125rem] font-medium whitespace-nowrap sm:text-sm md:px-3",
                   active ? "bg-blue-50 text-blue-800" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
                 )}
               >
@@ -50,7 +47,7 @@ export function AppHeader() {
           })}
         </nav>
 
-        <div className="ml-auto flex min-w-0 items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-3">
           <span className="hidden max-w-48 truncate text-sm text-zinc-600 lg:block">{user.name}</span>
           <LogoutButton />
         </div>

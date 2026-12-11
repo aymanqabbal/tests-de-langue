@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { TestSession } from "@/lib/api/types";
@@ -6,7 +7,7 @@ import { formatLocalDate, seatsLabel } from "./format";
 import { languageLabel } from "./languages";
 
 /** Lays itself out from the width of the closest @container */
-export function SessionCard({ session }: { session: TestSession }) {
+export function SessionCard({ session, action }: { session: TestSession; action?: ReactNode }) {
   return (
     <Card asChild className="gap-3 p-4 @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-6 @lg:p-5">
       <article>
@@ -21,8 +22,9 @@ export function SessionCard({ session }: { session: TestSession }) {
         <p className="text-sm break-words text-zinc-600">{session.location}</p>
       </div>
 
-      <div className="flex shrink-0 items-center @lg:justify-end">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 @lg:justify-end">
         <SeatsBadge session={session} />
+        {action}
       </div>
       </article>
     </Card>

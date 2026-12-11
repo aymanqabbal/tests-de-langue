@@ -23,10 +23,15 @@ final readonly class TestSessionResponse
         public int $capacity,
         public int $seatsLeft,
         public bool $isFull,
+        public bool $bookedByMe,
+        public ?string $myReservationId,
     ) {
     }
 
-    public static function fromSession(TestSession $session): self
+    /**
+     * @param string|null $myReservationId the current user's reservation for this session, if any
+     */
+    public static function fromSession(TestSession $session, ?string $myReservationId = null): self
     {
         return new self(
             (string) $session->getId(),
@@ -39,6 +44,8 @@ final readonly class TestSessionResponse
             $session->getCapacity(),
             $session->getSeatsLeft(),
             $session->isFull(),
+            null !== $myReservationId,
+            $myReservationId,
         );
     }
 }

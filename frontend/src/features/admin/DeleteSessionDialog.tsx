@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { sessionMoment } from "@/features/sessions/format";
 import { languageLabel } from "@/features/sessions/languages";
 import { deleteSession } from "@/lib/api/endpoints/admin-sessions";
 import { errorMessage } from "@/lib/api/error-messages";
 import { toApiError } from "@/lib/api/errors";
 import type { TestSession } from "@/lib/api/types";
-import { reservationCountLabel, reservedSeats, sessionMoment } from "./format";
+import { reservationCountLabel, reservedSeats } from "./format";
 
 type DeleteSessionDialogProps = {
   session: TestSession;

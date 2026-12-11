@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -10,30 +10,42 @@ import { Pagination } from "@/components/ui/Pagination";
 import { RetryAlert } from "@/components/ui/RetryAlert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import { listSessions } from "@/lib/api/endpoints/sessions";
+import { listSessions, type SessionListParams } from "@/lib/api/endpoints/sessions";
 import { errorMessage } from "@/lib/api/error-messages";
 import { cx } from "@/lib/utils/cx";
 import { filtersToSearch, hasActiveFilters, parseSessionFilters, type SessionFilters } from "./filters";
 import { sessionCountLabel } from "./format";
+import { BookingButton } from "./BookingButton";
 import { SessionCard } from "./SessionCard";
 import { SessionFiltersForm } from "./SessionFiltersForm";
 
 export const PAGE_SIZE = 10;
 
+type SessionBrowserProps = Pick<ComponentProps<typeof BookingButton>, "onBook" | "onCancel"> & {
+  /** Changes after a booking or a cancellation: the list is loaded again */
+  version: number;
+};
+
 /** Upcoming sessions with their filters and pagination, all kept in the URL */
-export function SessionBrowser() {
+export function SessionBrowser({ version, onBook, onCancel }: SessionBrowserProps) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const filters = parseSessionFilters(searchParams);
-  const { data, error, isFetching, refetch } = useApiQuery(listSessions, {
-    page: filters.page,
-    limit: PAGE_SIZE,
-    language: filters.language,
-    from: filters.from,
-    to: filters.to,
-    available: filters.available,
-  });
+  const { data, error, isFetching, refetch } = useApiQuery(
+    ({ query }: { query: SessionListParams; version: number }, signal) => listSessions(query, signal),
+    {
+      query: {
+        page: filters.page,
+        limit: PAGE_SIZE,
+        language: filters.language,
+        from: filters.from,
+        to: filters.to,
+        available: filters.available,
+      },
+      version,
+    },
+  );
 
   const hrefFor = (next: SessionFilters) => `${pathname}${filtersToSearch(next)}`;
   // A new filter starts again from the first page
@@ -52,7 +64,10 @@ export function SessionBrowser() {
         <ul aria-busy={isFetching} className={cx("space-y-3 transition-opacity", isFetching && "opacity-60")}>
           {data.items.map((session) => (
             <li key={session.id}>
-              <SessionCard session={session} />
+              <SessionCard
+                session={session}
+                action={<BookingButton session={session} disabled={isFetching} onBook={onBook} onCancel={onCancel} />}
+              />
             </li>
           ))}
         </ul>

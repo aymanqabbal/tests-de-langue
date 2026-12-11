@@ -1,4 +1,5 @@
 import type { TestSession } from "@/lib/api/types";
+import { languageLabel } from "./languages";
 
 // The date is already local to the test centre: format it as is (in UTC)
 const longDate = new Intl.DateTimeFormat("fr-FR", {
@@ -14,6 +15,19 @@ export function formatLocalDate(date: string): string {
   const text = longDate.format(new Date(`${date}T00:00:00Z`));
 
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Vendredi 15 janvier 2027 à 09:30", local to the test centre */
+export function sessionMoment(session: Pick<TestSession, "date" | "time">): string {
+  return `${formatLocalDate(session.date)} à ${session.time}`;
+}
+
+/** "la session d’allemand du vendredi 15 janvier 2027 à 09:30", to tell the buttons of a list apart */
+export function sessionName(session: Pick<TestSession, "language" | "date" | "time">): string {
+  const language = languageLabel(session.language).toLowerCase();
+  const moment = sessionMoment(session);
+
+  return `la session ${/^[aeiouéh]/.test(language) ? "d’" : "de "}${language} du ${moment.charAt(0).toLowerCase()}${moment.slice(1)}`;
 }
 
 export function seatsLabel(session: Pick<TestSession, "seatsLeft" | "isFull">): string {

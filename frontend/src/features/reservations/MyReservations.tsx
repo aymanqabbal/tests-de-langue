@@ -1,0 +1,98 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { RetryAlert } from "@/components/ui/RetryAlert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { sessionMoment, sessionName } from "@/features/sessions/format";
+import { languageLabel } from "@/features/sessions/languages";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { listMyReservations } from "@/lib/api/endpoints/reservations";
+import { errorMessage } from "@/lib/api/error-messages";
+import type { Reservation, TestSession } from "@/lib/api/types";
+
+type MyReservationsProps = {
+  /** Changes after a booking or a cancellation: the list is loaded again */
+  version: number;
+  onCancel: (reservationId: string, session: TestSession) => void;
+};
+
+export function MyReservations({ version, onCancel }: MyReservationsProps) {
+  const { data, error, refetch } = useApiQuery(
+    (_: number, signal) => listMyReservations(signal),
+    version,
+  );
+
+  if (error) {
+    return <RetryAlert message={errorMessage(error)} onRetry={refetch} />;
+  }
+  if (!data) {
+    return (
+      <div role="status">
+        <span className="sr-only">Chargement de vos réservations…</span>
+        <Card aria-hidden="true" className="gap-2 p-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-3 w-48 max-w-full" />
+        </Card>
+      </div>
+    );
+  }
+  if (data.length === 0) {
+    return (
+      <EmptyState title="Aucune réservation pour le moment.">
+        <p className="text-sm text-zinc-600">Choisissez une session pour réserver votre place.</p>
+      </EmptyState>
+    );
+  }
+
+  const upcoming = data.filter((reservation) => reservation.canCancel);
+  // Latest first
+  const past = data.filter((reservation) => !reservation.canCancel).reverse();
+
+  return (
+    <div className="space-y-5">
+      <ReservationGroup title="À venir" reservations={upcoming} empty="Aucune réservation à venir." onCancel={onCancel} />
+      {past.length > 0 ? <ReservationGroup title="Passées" reservations={past} onCancel={onCancel} /> : null}
+    </div>
+  );
+}
+
+type ReservationGroupProps = {
+  title: string;
+  reservations: Reservation[];
+  empty?: string;
+  onCancel: MyReservationsProps["onCancel"];
+};
+
+function ReservationGroup({ title, reservations, empty, onCancel }: ReservationGroupProps) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-medium text-zinc-600">{title}</h3>
+      {reservations.length === 0 ? (
+        <p className="text-sm text-zinc-600">{empty}</p>
+      ) : (
+        <ul aria-label={title} className="space-y-2">
+          {reservations.map(({ id, canCancel, session }) => (
+            <li key={id}>
+              <Card className="flex-row flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-semibold text-zinc-900">{languageLabel(session.language)}</p>
+                  <p className="text-sm text-zinc-700">
+                    <time dateTime={session.startsAt}>{sessionMoment(session)}</time>
+                  </p>
+                  <p className="text-sm break-words text-zinc-600">{session.location}</p>
+                </div>
+                {canCancel ? (
+                  <Button variant="outline" onClick={() => onCancel(id, session)}>
+                    Annuler<span className="sr-only"> la réservation de {sessionName(session)}</span>
+                  </Button>
+                ) : null}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

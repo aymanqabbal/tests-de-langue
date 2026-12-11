@@ -12,6 +12,8 @@ export function testSession(overrides: Partial<TestSession> = {}): TestSession {
     capacity: 12,
     seatsLeft: 7,
     isFull: false,
+    bookedByMe: false,
+    myReservationId: null,
     ...overrides,
   };
 }

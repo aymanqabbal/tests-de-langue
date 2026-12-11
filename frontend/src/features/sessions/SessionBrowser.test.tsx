@@ -29,6 +29,8 @@ function session(overrides: Partial<TestSession> = {}): TestSession {
     capacity: 12,
     seatsLeft: 7,
     isFull: false,
+    bookedByMe: false,
+    myReservationId: null,
     ...overrides,
   };
 }
@@ -38,6 +40,10 @@ function page(items: TestSession[], pagination: Partial<Paginated<TestSession>["
     items,
     pagination: { page: 1, limit: 10, totalItems: items.length, totalPages: items.length > 0 ? 1 : 0, ...pagination },
   };
+}
+
+function renderBrowser() {
+  render(<SessionBrowser version={0} onBook={jest.fn()} onCancel={jest.fn()} />);
 }
 
 beforeEach(() => {
@@ -60,7 +66,7 @@ describe("SessionBrowser", () => {
     });
     httpMock.onGet("/sessions").reply(200, page([session(), full, session({ id: "3", language: "de", seatsLeft: 1 })]));
 
-    render(<SessionBrowser />);
+    renderBrowser();
 
     const items = await screen.findAllByRole("listitem");
     expect(items).toHaveLength(3);
@@ -78,7 +84,7 @@ describe("SessionBrowser", () => {
     mockSearch = "page=2&language=fr&from=2027-01-01&to=2027-01-31&available=1";
     httpMock.onGet("/sessions").reply(200, page([session()], { page: 2, totalItems: 11, totalPages: 2 }));
 
-    render(<SessionBrowser />);
+    renderBrowser();
 
     await screen.findByText("11 sessions");
     expect(httpMock.history.get[0].params).toEqual({
@@ -99,7 +105,7 @@ describe("SessionBrowser", () => {
     mockSearch = "page=3&available=1";
     httpMock.onGet("/sessions").reply(200, page([session()], { page: 3, totalItems: 25, totalPages: 3 }));
     const events = userEvent.setup();
-    render(<SessionBrowser />);
+    renderBrowser();
     await screen.findByText("25 sessions");
 
     await events.selectOptions(screen.getByLabelText("Langue"), "Allemand");
@@ -111,7 +117,7 @@ describe("SessionBrowser", () => {
     mockSearch = "to=2027-01-31&available=1";
     httpMock.onGet("/sessions").reply(200, page([session()]));
     const events = userEvent.setup();
-    render(<SessionBrowser />);
+    renderBrowser();
     await screen.findByText("1 session");
 
     await pickDate(events, "Du", "2027-01-10");
@@ -128,7 +134,7 @@ describe("SessionBrowser", () => {
     mockSearch = "language=nl&available=1";
     httpMock.onGet("/sessions").reply(200, page([]));
     const events = userEvent.setup();
-    render(<SessionBrowser />);
+    renderBrowser();
 
     expect(await screen.findByText("Aucune session ne correspond à ces critères.")).toBeInTheDocument();
     await events.click(screen.getByRole("button", { name: "Effacer les filtres" }));
@@ -140,7 +146,7 @@ describe("SessionBrowser", () => {
     mockSearch = "page=9&language=en";
     httpMock.onGet("/sessions").reply(200, page([], { page: 9, totalItems: 25, totalPages: 3 }));
 
-    render(<SessionBrowser />);
+    renderBrowser();
 
     expect(await screen.findByText("Cette page n’existe plus.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Aller à la dernière page" })).toHaveAttribute(
@@ -153,7 +159,7 @@ describe("SessionBrowser", () => {
     httpMock.onGet("/sessions").replyOnce(502, { status: 502, code: "backend_unavailable" });
     httpMock.onGet("/sessions").replyOnce(200, page([session()]));
     const events = userEvent.setup();
-    render(<SessionBrowser />);
+    renderBrowser();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Le service est momentanément indisponible.");
     await events.click(screen.getByRole("button", { name: "Réessayer" }));

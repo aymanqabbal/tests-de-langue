@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SeatsBadge } from "@/features/sessions/SessionCard";
+import { sessionMoment, sessionName } from "@/features/sessions/format";
 import { languageLabel } from "@/features/sessions/languages";
 import type { TestSession } from "@/lib/api/types";
-import { reservationCountLabel, reservedSeats, sessionMoment, sessionName } from "./format";
+import { reservationCountLabel, reservedSeats } from "./format";
 
 type AdminSessionRowProps = {
   session: TestSession;

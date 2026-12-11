@@ -50,6 +50,8 @@ final class SessionManagementTest extends ApiTestCase
             'capacity' => 12,
             'seatsLeft' => 12,
             'isFull' => false,
+            'bookedByMe' => false,
+            'myReservationId' => null,
         ], array_diff_key($body, ['id' => true]));
         self::assertNotNull($this->documentManager()->find(TestSession::class, $body['id']));
     }

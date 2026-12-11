@@ -33,6 +33,17 @@ export type TestSession = {
   capacity: number;
   seatsLeft: number;
   isFull: boolean;
+  /** The signed-in user holds a seat */
+  bookedByMe: boolean;
+  myReservationId: string | null;
+};
+
+export type Reservation = {
+  id: string;
+  reservedAt: string;
+  /** False once the session has started */
+  canCancel: boolean;
+  session: TestSession;
 };
 
 export type Pagination = {

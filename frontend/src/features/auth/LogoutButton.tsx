@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import * as authApi from "@/lib/api/endpoints/auth";
@@ -19,8 +20,10 @@ export function LogoutButton() {
   }
 
   return (
-    <Button variant="outline" onClick={handleLogout} disabled={pending}>
-      {pending ? "Déconnexion…" : "Se déconnecter"}
+    // On phones only the icon shows, so the header fits on one row
+    <Button variant="outline" onClick={handleLogout} disabled={pending} className="max-sm:size-9 max-sm:px-0">
+      <LogOut aria-hidden="true" className="sm:hidden" />
+      <span className="max-sm:sr-only">{pending ? "Déconnexion…" : "Se déconnecter"}</span>
     </Button>
   );
 }
