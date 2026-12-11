@@ -56,7 +56,7 @@ export function UserMenu() {
           {initials(user.name)}
         </span>
         {/* Below md only the circle shows, so the header fits on one row */}
-        <span className="max-w-48 truncate max-md:sr-only">{user.name}</span>
+        <span className="max-w-32 truncate max-md:sr-only lg:max-w-48">{user.name}</span>
         <ChevronDown aria-hidden="true" className="size-4 text-zinc-500 max-md:hidden" />
       </DropdownMenuTrigger>
 

@@ -30,6 +30,7 @@ describe("AppHeader", () => {
   it("shows the user's initials and the current section", () => {
     renderHeader();
 
+    expect(screen.getByRole("link", { name: "Tests de langue" })).toHaveAttribute("href", "/reservations");
     expect(screen.getByRole("button", { name: "Jane Doe" })).toHaveTextContent("JD");
     expect(screen.getByRole("link", { name: "Réservations" })).toHaveAttribute("aria-current", "page");
   });

@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/features/auth/CurrentUserProvider";
 import { UserMenu } from "@/features/auth/UserMenu";
 import { isAdmin } from "@/lib/api/types";
 import { cx } from "@/lib/utils/cx";
+import { Logo } from "./Logo";
 
 export function AppHeader() {
   const { user } = useCurrentUser();
@@ -16,12 +17,12 @@ export function AppHeader() {
     links.push({ href: "/admin", label: "Administration" });
   }
 
-  // Always a single row: below md there is no room for the logo too
+  // Always a single row: below md the logo goes without its name
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center gap-x-2 py-3 pr-4 pl-2 sm:px-6 md:gap-x-8">
-        <Link href="/reservations" className="hidden text-sm font-semibold tracking-wide text-blue-700 uppercase md:block">
-          Tests de langue
+      <div className="mx-auto flex max-w-6xl items-center gap-x-2 px-4 py-3 sm:px-6 md:gap-x-8">
+        <Link href="/reservations" className="shrink-0 rounded-md">
+          <Logo nameClassName="max-md:sr-only" />
         </Link>
 
         <nav aria-label="Navigation principale" className="flex min-w-0 gap-1 overflow-x-auto">
