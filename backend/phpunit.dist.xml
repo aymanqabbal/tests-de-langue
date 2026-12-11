@@ -31,6 +31,13 @@
         </testsuite>
     </testsuites>
 
+    <groups>
+        <exclude>
+            <!-- Races against a running stack: `make concurrency` runs them -->
+            <group>concurrency</group>
+        </exclude>
+    </groups>
+
     <source ignoreSuppressionOfDeprecations="true"
             ignoreIndirectDeprecations="true"
             restrictNotices="true"

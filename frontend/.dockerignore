@@ -8,4 +8,8 @@
 .env*.local
 .next/
 coverage/
+e2e/
+playwright-report/
+playwright.config.ts
+test-results/
 node_modules/

@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push makes the run still going on the same branch useless
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (PHPStan, PHP-CS-Fixer, PHPUnit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      # The functional tests use a real database (ets_test), reached on localhost:27017
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mongodb, intl
+          coverage: pcov
+          tools: composer:v2
+
+      - uses: ramsey/composer-install@v4
+        with:
+          working-directory: backend
+
+      - name: PHPStan
+        run: |
+          # PHPStan reads the service types from the compiled dev container
+          php bin/console cache:warmup --env=dev --quiet
+          vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: PHP-CS-Fixer
+        run: vendor/bin/php-cs-fixer check --show-progress=none
+
+      - name: PHPUnit
+        run: php bin/phpunit --coverage-text --only-summary-for-coverage-text
+
+  frontend:
+    name: Frontend (ESLint, TypeScript, Prettier, Jest, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run test:coverage
+      - run: npm run build
+
+  e2e:
+    name: End to end (concurrency, Playwright)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Each target starts a throwaway production stack with Docker Compose,
+      # runs its check and removes the stack
+      - name: Concurrent bookings
+        run: make concurrency
+
+      - name: Playwright
+        run: make e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7

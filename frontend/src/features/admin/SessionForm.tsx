@@ -141,7 +141,7 @@ export function SessionForm({ session, submitLabel, onSubmit, cancelHref }: Sess
 
         <TextField
           label="Lieu"
-          placeholder="Paris — Centre Opéra, 12 rue Auber"
+          placeholder="Centre Opéra, 12 rue Auber, Paris"
           maxLength={255}
           error={errors.location?.message}
           className="@lg:col-span-2"

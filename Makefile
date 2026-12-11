@@ -7,12 +7,19 @@ BACKEND = $(COMPOSE) exec backend
 FRONTEND = $(COMPOSE) exec frontend
 CONSOLE = $(BACKEND) php bin/console
 
+# Throwaway stack for `concurrency` and `e2e`: the production images with their
+# own data and ports (3100, 8100), so the dev stack keeps running. It is removed
+# after the run, whatever the result.
+E2E_PASSWORD = e2e-demo-password
+E2E = BACKEND_PORT=8100 FRONTEND_PORT=3100 DEMO_ADMIN_PASSWORD=$(E2E_PASSWORD) DEMO_USER_PASSWORD=$(E2E_PASSWORD) \
+	docker compose -p ets-e2e --profile e2e
+
 .DEFAULT_GOAL := help
-.PHONY: help up prod build down restart logs ps sh composer console npm mongo seed reset test test-back test-front coverage lint format
+.PHONY: help up prod build down restart logs ps sh composer console npm mongo seed reset test test-back test-front coverage concurrency e2e lint format
 
 help: ## List the available commands
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 # --- Stack -------------------------------------------------------------------
 
@@ -78,6 +85,16 @@ test-front: ## Run the frontend tests (make test-front c="--watch")
 coverage: ## Run both test suites with code coverage (Jest fails below 80%)
 	$(COMPOSE) exec -e APP_ENV=test backend php bin/phpunit --coverage-text --only-summary-for-coverage-text
 	$(FRONTEND) npm run test:coverage
+
+concurrency: ## Race bookings and cancellations on a throwaway production stack
+	$(E2E) down -v 2>/dev/null; \
+	$(E2E) up -d --build --wait mongo backend && $(E2E) run --rm --build concurrency; \
+	status=$$?; $(E2E) down -v; exit $$status
+
+e2e: ## Run the Playwright scenarios on a throwaway production stack
+	$(E2E) down -v 2>/dev/null; \
+	$(E2E) up -d --build --wait mongo backend frontend && $(E2E) run --rm playwright; \
+	status=$$?; $(E2E) down -v; exit $$status
 
 # --- Code quality ------------------------------------------------------------
 
