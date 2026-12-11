@@ -51,6 +51,9 @@ services:
     restart: unless-stopped
     # Forwards stop signals to npm / next and reaps zombie processes
     init: true
+    environment:
+      # The Next.js server calls the API on the Docker network (the browser never does)
+      BACKEND_URL: http://backend
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     volumes:
@@ -58,6 +61,9 @@ services:
       # Dependencies and build output stay inside Docker, not in the bind mount
       - frontend_node_modules:/app/node_modules
       - /app/.next
+    depends_on:
+      backend:
+        condition: service_healthy
     healthcheck:
       # Is `next dev` listening? (a plain TCP check, so it doesn't spam the dev logs)
       test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]

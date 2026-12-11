@@ -27,7 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-zinc-50 font-sans text-zinc-900">
+      {/* Browser extensions add attributes to <body>: don't report them as hydration errors */}
+      <body className="flex min-h-full flex-col bg-zinc-50 font-sans text-zinc-900" suppressHydrationWarning>
         {children}
       </body>
     </html>
