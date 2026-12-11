@@ -44,5 +44,29 @@ services:
       # the first dev start runs composer install
       start_period: 60s
 
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    restart: unless-stopped
+    # Forwards stop signals to npm / next and reaps zombie processes
+    init: true
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      # Dependencies and build output stay inside Docker, not in the bind mount
+      - frontend_node_modules:/app/node_modules
+      - /app/.next
+    healthcheck:
+      # Is `next dev` listening? (a plain TCP check, so it doesn't spam the dev logs)
+      test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      # the first dev start runs npm ci
+      start_period: 120s
+
 volumes:
   mongo_data:
+  frontend_node_modules:

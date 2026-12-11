@@ -2,10 +2,11 @@
 
 COMPOSE = docker compose
 BACKEND = $(COMPOSE) exec backend
+FRONTEND = $(COMPOSE) exec frontend
 CONSOLE = $(BACKEND) php bin/console
 
 .DEFAULT_GOAL := help
-.PHONY: help up build down restart logs ps sh composer console mongo test-back
+.PHONY: help up build down restart logs ps sh composer console npm mongo test test-back test-front
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -43,6 +44,11 @@ composer: ## Run Composer in the backend (make composer c="require foo/bar")
 console: ## Run a Symfony command (make console c="debug:router")
 	$(CONSOLE) $(c)
 
+# --- Frontend ----------------------------------------------------------------
+
+npm: ## Run npm in the frontend (make npm c="install axios")
+	$(FRONTEND) npm $(c)
+
 # --- Database ----------------------------------------------------------------
 
 mongo: ## Open a mongosh shell on the app database
@@ -50,5 +56,10 @@ mongo: ## Open a mongosh shell on the app database
 
 # --- Tests -------------------------------------------------------------------
 
+test: test-back test-front ## Run all the tests
+
 test-back: ## Run the backend tests (make test-back c="--filter LoginTest")
 	$(COMPOSE) exec -e APP_ENV=test backend php bin/phpunit $(c)
+
+test-front: ## Run the frontend tests (make test-front c="--watch")
+	$(FRONTEND) npm test -- $(c)
