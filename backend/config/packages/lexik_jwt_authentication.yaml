@@ -1,0 +1,15 @@
+lexik_jwt_authentication:
+    # Tokens are signed with a shared secret (HS256): this API is the only one
+    # issuing and verifying them. A key pair (RS256) would only be useful if
+    # other services had to verify the tokens too.
+    secret_key: '%env(JWT_SECRET)%'
+    encoder:
+        signature_algorithm: HS256
+    token_ttl: '%env(int:JWT_TTL)%'
+    # The token identifies the user by id ("sub" claim), not by email, so that
+    # changing one's email does not invalidate the tokens already issued.
+    user_id_claim: sub
+    # Revoked tokens (logout) are kept in the cache until they expire
+    blocklist_token:
+        enabled: true
+        cache: cache.app

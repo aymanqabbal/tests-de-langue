@@ -5,7 +5,7 @@ BACKEND = $(COMPOSE) exec backend
 CONSOLE = $(BACKEND) php bin/console
 
 .DEFAULT_GOAL := help
-.PHONY: help up build down restart logs ps sh composer console mongo
+.PHONY: help up build down restart logs ps sh composer console mongo test-back
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -47,3 +47,8 @@ console: ## Run a Symfony command (make console c="debug:router")
 
 mongo: ## Open a mongosh shell on the app database
 	$(COMPOSE) exec mongo sh -c 'mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin ets'
+
+# --- Tests -------------------------------------------------------------------
+
+test-back: ## Run the backend tests (make test-back c="--filter LoginTest")
+	$(COMPOSE) exec -e APP_ENV=test backend php bin/phpunit $(c)

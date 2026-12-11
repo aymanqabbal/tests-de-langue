@@ -8,4 +8,9 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
     fi
 fi
 
+if [ "$1" = 'frankenphp' ]; then
+    # Create / update the MongoDB indexes declared on the documents (unique email, ...)
+    php bin/console doctrine:mongodb:schema:update --skip-search-indexes --no-interaction
+fi
+
 exec docker-php-entrypoint "$@"
