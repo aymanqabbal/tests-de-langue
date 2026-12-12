@@ -1,16 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readSession, SESSION_COOKIE } from "@/lib/auth/session";
-import { DEFAULT_AFTER_LOGIN, safeRedirect } from "@/lib/utils/safe-redirect";
+import { safeRedirect } from "@/lib/utils/safe-redirect";
 
 /** Pages for signed-out visitors: signed-in users go straight to the app */
 const GUEST_PAGES = ["/", "/login", "/register"];
 /** Pages that need a session */
 const PRIVATE_SECTIONS = ["/reservations", "/account", "/admin"];
-const ADMIN_SECTION = "/admin";
 
 /**
  * Route guard. It only reads the token to choose a page (see readSession):
  * the (app) layout then loads the user from the API, which is the real check.
+ * Admin pages are checked by their layout, not here: the roles in the token
+ * date from the login, so a user promoted since then would be turned away.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
@@ -32,9 +33,6 @@ export function proxy(request: NextRequest) {
       login.searchParams.set("next", `${pathname}${search}`);
 
       return withoutSessionCookie(NextResponse.redirect(login), token);
-    }
-    if (isInSection(pathname, [ADMIN_SECTION]) && !session.roles.includes("ROLE_ADMIN")) {
-      return redirectTo(request, DEFAULT_AFTER_LOGIN);
     }
   }
 

@@ -102,7 +102,7 @@ Chaque ligne du sujet, avec l'endroit où elle est réalisée et les tests qui l
 | Exigence | Implémentation | Tests |
 |---|---|---|
 | Enregistrement et connexion avec JWT | [AuthController.php](backend/src/Controller/AuthController.php) (`POST /api/auth/register`), `json_login` et LexikJWTAuthenticationBundle (`POST /api/auth/login`), [security.yaml](backend/config/packages/security.yaml) | `RegistrationTest`, `LoginTest`, `LogoutTest` |
-| Middleware de protection des routes | Pare-feu `api` (JWT sans état) et `access_control` dans [security.yaml](backend/config/packages/security.yaml) ; côté Next.js, [proxy.ts](frontend/src/proxy.ts) protège les pages | `AccessControlTest`, frontend `proxy.test.ts` |
+| Middleware de protection des routes | Pare-feu `api` (JWT sans état) et `access_control` dans [security.yaml](backend/config/packages/security.yaml) ; côté Next.js, [proxy.ts](frontend/src/proxy.ts) et les layouts protègent les pages | `AccessControlTest`, frontend `proxy.test.ts`, `admin/layout.test.tsx` |
 | Utilisateurs : enregistrement et mise à jour (nom, email) | [UserService.php](backend/src/Service/UserService.php), [MeController.php](backend/src/Controller/MeController.php) | `RegistrationTest`, `UpdateProfileTest` |
 | CRUD des sessions (langue, date, heure, lieu, nombre de places) | [AdminSessionController.php](backend/src/Controller/AdminSessionController.php) (écriture, réservé aux admins), [TestSessionController.php](backend/src/Controller/TestSessionController.php) (lecture) | `SessionManagementTest`, `ShowSessionTest`, frontend `SessionForm.test.tsx`, `AdminSessionList.test.tsx`, e2e `admin.spec.ts` |
 | Pagination de la liste des sessions | [SessionListQuery.php](backend/src/Dto/Request/SessionListQuery.php), [Pagination.php](backend/src/Dto/Response/Pagination.php), [TestSessionRepository.php](backend/src/Repository/TestSessionRepository.php) | `ListSessionsTest::testPaginates` |
@@ -322,9 +322,10 @@ du tout, et le compteur reste égal au nombre de réservations même si une requ
   `/api/admin/*` exige `ROLE_ADMIN`, tout le reste exige un jeton valide. Les contrôleurs admin portent en
   plus `#[IsGranted('ROLE_ADMIN')]`.
 - L'annulation passe par un voter : propriétaire de la réservation ou administrateur, sinon 403.
-- Côté Next.js, [proxy.ts](frontend/src/proxy.ts) redirige vers `/login` sans session et hors de `/admin`
-  sans le rôle admin. Il lit le jeton sans vérifier sa signature, uniquement pour choisir la page : les
-  layouts appellent ensuite `GET /api/me`, et c'est l'API qui décide.
+- Côté Next.js, [proxy.ts](frontend/src/proxy.ts) redirige vers `/login` sans session. Il lit le jeton sans
+  vérifier sa signature, uniquement pour choisir la page : les layouts appellent ensuite `GET /api/me`, et
+  c'est l'API qui décide. Le layout de `/admin` vérifie le rôle dans la réponse de l'API, pas dans le jeton :
+  un compte promu depuis sa connexion y accède sans se reconnecter.
 
 **BFF et navigateur**
 - Cookie `auth_token` : `HttpOnly`, `SameSite=Lax`, `Path=/`, durée de vie du jeton, `Secure` selon

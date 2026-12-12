@@ -47,10 +47,9 @@ describe("route guard", () => {
   });
 
   describe("admin pages", () => {
-    it("are only for admins", () => {
-      expect(redirectedTo(visit("/admin", USER_TOKEN))).toBe("/reservations");
-      expect(redirectedTo(visit("/admin/sessions", USER_TOKEN))).toBe("/reservations");
-      expect(redirectedTo(visit("/admin", ADMIN_TOKEN))).toBeNull();
+    it("leave the role check to their layout, as the token's roles may be out of date", () => {
+      // A user promoted after signing in still holds a ROLE_USER token
+      expect(redirectedTo(visit("/admin/sessions", USER_TOKEN))).toBeNull();
     });
 
     it("send visitors without a session to the login page", () => {

@@ -11,7 +11,7 @@ export type Session = {
 /**
  * Reads the claims of the API token WITHOUT checking its signature: the
  * frontend has no key, and doesn't need one. The result is only used to pick
- * a page (guest pages, admin pages). Every piece of data comes from the API,
+ * a page (guest pages, private pages). Every piece of data comes from the API,
  * which checks the signature, the expiry, the revoked tokens and the user's
  * current roles on each request.
  *

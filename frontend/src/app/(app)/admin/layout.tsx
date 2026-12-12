@@ -6,7 +6,7 @@ import { DEFAULT_AFTER_LOGIN } from "@/lib/utils/safe-redirect";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
-  // The route guard read the roles from the token: check the current ones
+  // Current roles from the API: a user promoted since signing in gets in
   if (!user || !isAdmin(user)) {
     redirect(DEFAULT_AFTER_LOGIN);
   }
