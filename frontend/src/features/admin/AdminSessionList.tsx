@@ -59,6 +59,8 @@ export function AdminSessionList() {
   const params = parseListParams(searchParams);
   const { data, error, isFetching, refetch } = useApiQuery(listAdminSessions, { ...params, limit: PAGE_SIZE });
   const [toDelete, setToDelete] = useState<TestSession | null>(null);
+  // Sessions that have started can't be edited any more
+  const editable = params.period === "upcoming";
   // Shown until the admin moves to another page of the list
   const [notice, setNotice] = useState(() => {
     const text = NOTICES[searchParams.get("notice") ?? ""];
@@ -94,7 +96,7 @@ export function AdminSessionList() {
         <ul aria-busy={isFetching} className={cx("space-y-3 transition-opacity", isFetching && "opacity-60")}>
           {data.items.map((session) => (
             <li key={session.id}>
-              <AdminSessionRow session={session} editable={params.period === "upcoming"} onDelete={setToDelete} />
+              <AdminSessionRow session={session} editable={editable} onDelete={setToDelete} />
             </li>
           ))}
         </ul>
@@ -172,6 +174,7 @@ export function AdminSessionList() {
       {toDelete ? (
         <DeleteSessionDialog
           session={toDelete}
+          editable={editable}
           onClose={() => setToDelete(null)}
           onConflict={refetch}
           onDeleted={() => {

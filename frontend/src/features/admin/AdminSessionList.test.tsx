@@ -118,7 +118,21 @@ describe("AdminSessionList", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Suppression impossible" });
     expect(dialog).toHaveTextContent("Cette session a 5 réservations : elle ne peut pas être supprimée.");
+    expect(dialog).toHaveTextContent("Vous pouvez toujours modifier ses informations.");
     expect(within(dialog).queryByRole("button", { name: "Supprimer" })).not.toBeInTheDocument();
+  });
+
+  it("doesn't suggest editing a booked past session", async () => {
+    mockSearch = "period=past";
+    httpMock.onGet("/admin/sessions").reply(200, sessionPage([booked]));
+    const events = userEvent.setup();
+    render(<AdminSessionList />);
+
+    await events.click(await screen.findByRole("button", { name: /^Supprimer/ }));
+
+    const dialog = screen.getByRole("dialog", { name: "Suppression impossible" });
+    expect(dialog).toHaveTextContent("Cette session a 5 réservations : elle ne peut pas être supprimée.");
+    expect(dialog).not.toHaveTextContent("modifier");
   });
 
   it("reloads the list when someone booked the session in the meantime", async () => {
@@ -130,10 +144,14 @@ describe("AdminSessionList", () => {
     await events.click(await screen.findByRole("button", { name: /^Supprimer/ }));
     await events.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Supprimer" }));
 
-    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Cette session a des réservations : elle ne peut pas être supprimée.",
     );
     expect(httpMock.history.get).toHaveLength(2);
+    // Trying again would get the same answer
+    expect(within(dialog).queryByRole("button", { name: "Supprimer" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Fermer" })).toHaveFocus();
   });
 
   it("confirms a save made on the form page, once", async () => {

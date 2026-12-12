@@ -23,6 +23,18 @@ describe("TimeField", () => {
     expect(screen.getByLabelText("Heure")).toHaveTextContent("15:37");
   });
 
+  it("closes once the minute, then the hour, are picked", async () => {
+    const events = userEvent.setup();
+    render(<Field />);
+
+    await events.click(screen.getByLabelText("Heure"));
+    await events.click(within(column("Minutes")).getByRole("option", { name: "30" }));
+    await events.click(within(column("Heures")).getByRole("option", { name: "14" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Heure")).toHaveTextContent("14:30");
+  });
+
   it("picks a time with the keyboard", async () => {
     const events = userEvent.setup();
     render(<Field />);

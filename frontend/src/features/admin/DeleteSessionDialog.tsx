@@ -14,15 +14,19 @@ import { reservationCountLabel, reservedSeats } from "./format";
 
 type DeleteSessionDialogProps = {
   session: TestSession;
+  /** Whether the session can still be edited (it hasn't started) */
+  editable: boolean;
   onClose: () => void;
   onDeleted: () => void;
   /** The list may be out of date: reload it */
   onConflict: () => void;
 };
 
-export function DeleteSessionDialog({ session, onClose, onDeleted, onConflict }: DeleteSessionDialogProps) {
+export function DeleteSessionDialog({ session, editable, onClose, onDeleted, onConflict }: DeleteSessionDialogProps) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The API's answer is final (gone, started...): trying again can only fail
+  const [refused, setRefused] = useState(false);
   const reserved = reservedSeats(session);
 
   const confirm = async () => {
@@ -35,6 +39,7 @@ export function DeleteSessionDialog({ session, onClose, onDeleted, onConflict }:
       setDeleting(false);
       setError(errorMessage(apiError));
       if (apiError.status === 404 || apiError.status === 409) {
+        setRefused(true);
         onConflict();
       }
       return;
@@ -56,8 +61,8 @@ export function DeleteSessionDialog({ session, onClose, onDeleted, onConflict }:
       <Modal title="Suppression impossible" onClose={onClose}>
         {summary}
         <p className="text-sm text-zinc-700">
-          Cette session a {reservationCountLabel(reserved)} : elle ne peut pas être supprimée. Vous pouvez toujours
-          modifier ses informations.
+          Cette session a {reservationCountLabel(reserved)} : elle ne peut pas être supprimée.
+          {editable ? " Vous pouvez toujours modifier ses informations." : null}
         </p>
         <div className="flex justify-end">
           <Button variant="outline" onClick={onClose} autoFocus>
@@ -74,12 +79,15 @@ export function DeleteSessionDialog({ session, onClose, onDeleted, onConflict }:
       <p className="text-sm text-zinc-700">Elle sera définitivement supprimée.</p>
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={deleting} autoFocus>
-          Annuler
+        {/* The key moves the focus to "Fermer" once the action is gone */}
+        <Button key={refused ? "close" : "keep"} variant="outline" onClick={onClose} disabled={deleting} autoFocus>
+          {refused ? "Fermer" : "Annuler"}
         </Button>
-        <Button variant="destructive" onClick={confirm} disabled={deleting}>
-          {deleting ? "Suppression…" : "Supprimer"}
-        </Button>
+        {refused ? null : (
+          <Button variant="destructive" onClick={confirm} disabled={deleting}>
+            {deleting ? "Suppression…" : "Supprimer"}
+          </Button>
+        )}
       </div>
     </Modal>
   );

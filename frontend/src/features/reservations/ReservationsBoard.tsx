@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SessionBrowser } from "@/features/sessions/SessionBrowser";
@@ -13,12 +13,24 @@ import { MyReservations } from "./MyReservations";
 
 type Notice = { variant: "success" | "destructive"; text: string };
 
+/** A confirmation goes away by itself, an error stays until it is closed */
+const CONFIRMATION_DURATION_MS = 5000;
+
 /** The sessions to book next to the user's reservations, kept in step with each other */
 export function ReservationsBoard() {
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [toCancel, setToCancel] = useState<{ reservationId: string; session: TestSession } | null>(null);
   const reload = () => setVersion((value) => value + 1);
+
+  useEffect(() => {
+    if (notice?.variant !== "success") {
+      return;
+    }
+    const timer = setTimeout(() => setNotice(null), CONFIRMATION_DURATION_MS);
+
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const book = async (session: TestSession) => {
     setNotice(null);

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MockAdapter from "axios-mock-adapter";
 import { http } from "@/lib/api/http";
@@ -23,10 +23,12 @@ function reservation(overrides: Partial<Reservation> = {}): Reservation {
 
 afterEach(() => {
   httpMock.reset();
+  jest.useRealTimers();
 });
 
 describe("ReservationsBoard", () => {
   it("books a session and shows it among my reservations", async () => {
+    jest.useFakeTimers();
     httpMock
       .onGet("/sessions")
       .replyOnce(200, sessionPage([open]))
@@ -38,7 +40,7 @@ describe("ReservationsBoard", () => {
       .onGet("/me/reservations")
       .reply(200, { items: [reservation()] });
     httpMock.onPost("/reservations").reply(201, reservation());
-    const events = userEvent.setup();
+    const events = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     render(<ReservationsBoard />);
 
     await events.click(await screen.findByRole("button", { name: /^Réserver la session de français/ }));
@@ -49,6 +51,10 @@ describe("ReservationsBoard", () => {
     expect(mine).toHaveTextContent("Français");
     expect(screen.getByText("Réservée")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Réserver/ })).not.toBeInTheDocument();
+
+    // The confirmation must not stay over the list
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.queryByText("Votre place est réservée.")).not.toBeInTheDocument();
   });
 
   it("explains why a booking was refused and reloads the list", async () => {
@@ -95,5 +101,27 @@ describe("ReservationsBoard", () => {
     expect(await screen.findByText("Votre réservation est annulée.")).toBeInTheDocument();
     expect(await screen.findByText("Aucune réservation à venir.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("offers no retry once the session has started, and moves the reservation to the past ones", async () => {
+    httpMock.onGet("/sessions").reply(200, sessionPage([]));
+    httpMock
+      .onGet("/me/reservations")
+      .replyOnce(200, { items: [reservation()] })
+      .onGet("/me/reservations")
+      .reply(200, { items: [reservation({ canCancel: false })] });
+    httpMock.onDelete("/reservations/r1").reply(409, { status: 409, code: "session_started", detail: "" });
+    const events = userEvent.setup();
+    render(<ReservationsBoard />);
+
+    await events.click(await screen.findByRole("button", { name: /^Annuler la réservation de la session/ }));
+    const dialog = screen.getByRole("dialog");
+    await events.click(within(dialog).getByRole("button", { name: "Annuler la réservation" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Cette session a déjà commencé.");
+    expect(within(dialog).queryByRole("button", { name: "Annuler la réservation" })).not.toBeInTheDocument();
+    await events.click(within(dialog).getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Passées" })).toHaveTextContent("Français");
   });
 });

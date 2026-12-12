@@ -66,7 +66,12 @@ export function TimeField({
     const minute = draft.minute ?? "00";
     setDraft({ hour, minute });
     onChange(`${hour}:${minute}`);
-    focusColumn(contentRef.current, 1);
+    // The field was empty and the minute picked first: the time is complete
+    if (!selected.hour && draft.minute) {
+      setOpen(false);
+    } else {
+      focusColumn(contentRef.current, 1);
+    }
   };
 
   const pickMinute = (minute: string) => {

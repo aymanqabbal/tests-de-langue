@@ -21,6 +21,8 @@ type RemoveReservationDialogProps = {
 export function RemoveReservationDialog({ reservation, onClose, onRemoved, onConflict }: RemoveReservationDialogProps) {
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The API's answer is final (gone, started...): trying again can only fail
+  const [refused, setRefused] = useState(false);
 
   const confirm = async () => {
     setCancelling(true);
@@ -32,6 +34,7 @@ export function RemoveReservationDialog({ reservation, onClose, onRemoved, onCon
       setCancelling(false);
       setError(errorMessage(apiError));
       if (apiError.status === 404 || apiError.status === 409) {
+        setRefused(true);
         onConflict();
       }
       return;
@@ -49,12 +52,15 @@ export function RemoveReservationDialog({ reservation, onClose, onRemoved, onCon
       <p className="text-sm text-zinc-700">La place sera remise à disposition.</p>
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={cancelling} autoFocus>
-          Garder la réservation
+        {/* The key moves the focus to "Fermer" once the action is gone */}
+        <Button key={refused ? "close" : "keep"} variant="outline" onClick={onClose} disabled={cancelling} autoFocus>
+          {refused ? "Fermer" : "Garder la réservation"}
         </Button>
-        <Button variant="destructive" onClick={confirm} disabled={cancelling}>
-          {cancelling ? "Annulation…" : "Annuler la réservation"}
-        </Button>
+        {refused ? null : (
+          <Button variant="destructive" onClick={confirm} disabled={cancelling}>
+            {cancelling ? "Annulation…" : "Annuler la réservation"}
+          </Button>
+        )}
       </div>
     </Modal>
   );
