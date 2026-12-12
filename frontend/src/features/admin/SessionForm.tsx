@@ -39,6 +39,9 @@ type SessionFormProps = {
 export function SessionForm({ session, submitLabel, onSubmit, cancelHref }: SessionFormProps) {
   const reserved = session ? session.capacity - session.seatsLeft : 0;
   const [formError, setFormError] = useState<string | null>(null);
+  // Set once the session is saved: the page moves on, and a second submit
+  // before it does would save the session again
+  const [saved, setSaved] = useState(false);
   const {
     register,
     control,
@@ -85,7 +88,10 @@ export function SessionForm({ session, submitLabel, onSubmit, cancelHref }: Sess
       if (fieldErrors.length === 0) {
         setFormError(errorMessage(apiError));
       }
+      return;
     }
+
+    setSaved(true);
   });
 
   return (
@@ -150,8 +156,8 @@ export function SessionForm({ session, submitLabel, onSubmit, cancelHref }: Sess
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={isSubmitting || (session !== undefined && !isDirty)}>
-          {isSubmitting ? "Enregistrement…" : submitLabel}
+        <Button type="submit" disabled={isSubmitting || saved || (session !== undefined && !isDirty)}>
+          {isSubmitting || saved ? "Enregistrement…" : submitLabel}
         </Button>
         <Button asChild variant="outline">
           <Link href={cancelHref}>Annuler</Link>

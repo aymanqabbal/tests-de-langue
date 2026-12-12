@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MockAdapter from "axios-mock-adapter";
 import { createSession, type SessionInput, updateSession } from "@/lib/api/endpoints/admin-sessions";
@@ -85,6 +85,10 @@ describe("SessionForm", () => {
       location: "Berlin — Mitte",
       capacity: 15,
     });
+
+    // Saved: until the next page shows, a second click would create it again
+    await act(() => onSubmit.mock.results[0].value);
+    expect(screen.getByRole("button", { name: "Enregistrement…" })).toBeDisabled();
   });
 
   it("starts in Paris time and explains each missing field", async () => {
