@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { RetryAlert } from "@/components/ui/RetryAlert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiQuery } from "@/hooks/useApiQuery";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { listSessions, type SessionListParams } from "@/lib/api/endpoints/sessions";
 import { errorMessage } from "@/lib/api/error-messages";
 import { cx } from "@/lib/utils/cx";
@@ -46,6 +47,8 @@ export function SessionBrowser({ version, onBook }: SessionBrowserProps) {
       version,
     },
   );
+  // A booking reloads the list in a blink: only a slow reload dims it
+  const busy = useDelayedFlag(isFetching);
 
   const hrefFor = (next: SessionFilters) => `${pathname}${filtersToSearch(next)}`;
   // A new filter starts again from the first page
@@ -60,13 +63,16 @@ export function SessionBrowser({ version, onBook }: SessionBrowserProps) {
     content = <SessionListSkeleton />;
   } else if (data.items.length > 0) {
     content = (
-      <div className="animate-in space-y-6 duration-300 fade-in-0 slide-in-from-bottom-2">
-        <ul aria-busy={isFetching} className={cx("space-y-3 transition-opacity", isFetching && "opacity-60")}>
+      <div className="animate-in space-y-6 duration-300 ease-out fade-in-0 slide-in-from-bottom-1">
+        <ul
+          aria-busy={isFetching}
+          className={cx("space-y-3 transition-opacity duration-200 ease-out", busy && "opacity-60")}
+        >
           {data.items.map((session) => (
             <li key={session.id}>
               <SessionCard
                 session={session}
-                action={<BookingButton session={session} disabled={isFetching} onBook={onBook} />}
+                action={<BookingButton session={session} disabled={busy} onBook={onBook} />}
               />
             </li>
           ))}
@@ -131,10 +137,12 @@ export function SessionListSkeleton() {
       <ul aria-hidden="true" className="space-y-3">
         {[0, 1, 2].map((index) => (
           <li key={index}>
-            <Card className="gap-2 p-4 @lg:p-5">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-3 w-64 max-w-full" />
-              <Skeleton className="h-3 w-40" />
+            {/* Shaped like a session card, so the list doesn't jump when it arrives */}
+            <Card className="relative ticket-10 gap-2.5 p-4 pl-13 @xl:p-5 @xl:pl-21 @xl:ticket-16">
+              <div className="absolute inset-y-0 left-0 w-(--stub) border-r border-dashed border-zinc-300 bg-muted" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-4 w-64 max-w-full" />
+              <Skeleton className="h-4 w-40" />
             </Card>
           </li>
         ))}
