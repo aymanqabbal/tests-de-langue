@@ -50,17 +50,17 @@ export function ReservationsBoard() {
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-3 lg:items-start">
+    <div className="grid gap-10 lg:grid-cols-3 lg:gap-12 lg:items-start">
       {/* First on small screens, in the right column on large ones */}
       <section aria-labelledby="reservations-title" className="space-y-4 lg:sticky lg:top-20 lg:order-last">
-        <h2 id="reservations-title" className="text-lg font-semibold">
+        <h2 id="reservations-title" className="text-sm font-medium text-zinc-500">
           Mes réservations
         </h2>
         <MyReservations version={version} onCancel={askToCancel} />
       </section>
 
       <section aria-labelledby="sessions-title" className="min-w-0 space-y-4 lg:col-span-2">
-        <h2 id="sessions-title" className="text-lg font-semibold">
+        <h2 id="sessions-title" className="text-sm font-medium text-zinc-500">
           Sessions à venir
         </h2>
         <SessionBrowser version={version} onBook={book} onCancel={askToCancel} />
@@ -68,7 +68,7 @@ export function ReservationsBoard() {
 
       {/* Pinned to the bottom of the screen: the button clicked may be far down the list */}
       {notice ? (
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md">
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md animate-in duration-300 fade-in-0 slide-in-from-bottom-4">
           <Alert variant={notice.variant} className="shadow-lg">
             <div className="flex items-center justify-between gap-3">
               <span>{notice.text}</span>

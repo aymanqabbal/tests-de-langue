@@ -60,7 +60,7 @@ export function SessionBrowser({ version, onBook, onCancel }: SessionBrowserProp
     content = <SessionListSkeleton />;
   } else if (data.items.length > 0) {
     content = (
-      <div className="space-y-6">
+      <div className="animate-in space-y-6 duration-300 fade-in-0 slide-in-from-bottom-2">
         <ul aria-busy={isFetching} className={cx("space-y-3 transition-opacity", isFetching && "opacity-60")}>
           {data.items.map((session) => (
             <li key={session.id}>
@@ -108,7 +108,7 @@ export function SessionBrowser({ version, onBook, onCancel }: SessionBrowserProp
       <SessionFiltersForm filters={filters} onChange={applyFilters} />
 
       <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
-        <p aria-live="polite" className="text-zinc-600">
+        <p aria-live="polite" className="text-zinc-500 tabular-nums">
           {data && !error ? sessionCountLabel(data.pagination.totalItems) : null}
         </p>
         {/* The empty list has its own button */}

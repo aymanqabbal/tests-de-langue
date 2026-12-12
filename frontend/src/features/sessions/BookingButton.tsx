@@ -22,8 +22,10 @@ export function BookingButton({ session, disabled, onBook, onCancel }: BookingBu
 
   if (reservationId) {
     return (
-      <div className="flex items-center gap-2">
-        <Badge className="h-auto px-2.5 py-1">Réservée</Badge>
+      <div className="ml-auto flex items-center gap-2">
+        <Badge variant="outline" className="h-auto px-2.5 py-1">
+          Réservée
+        </Badge>
         <Button variant="outline" disabled={disabled} onClick={() => onCancel(reservationId, session)}>
           Annuler<span className="sr-only"> la réservation de {name}</span>
         </Button>
@@ -38,7 +40,12 @@ export function BookingButton({ session, disabled, onBook, onCancel }: BookingBu
   };
 
   return (
-    <Button disabled={disabled || booking || session.isFull} onClick={book}>
+    <Button
+      variant="secondary"
+      className="enabled:text-primary enabled:group-hover/card:bg-primary enabled:group-hover/card:text-primary-foreground"
+      disabled={disabled || booking || session.isFull}
+      onClick={book}
+    >
       {booking ? "Réservation…" : "Réserver"}
       <span className="sr-only"> {name}</span>
     </Button>

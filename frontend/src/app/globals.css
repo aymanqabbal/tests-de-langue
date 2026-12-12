@@ -12,6 +12,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --text-2xl: 1.75rem;
 
   /* Colour names the shadcn/ui components use */
   --color-background: var(--background);
@@ -26,6 +27,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -35,6 +37,12 @@
 :root {
   /* Light UI only: keeps native form controls light on a dark OS theme */
   color-scheme: light;
+
+  /* Ink rather than blue: the blue classes keep their roles */
+  --color-blue-50: var(--color-zinc-100);
+  --color-blue-200: var(--color-zinc-200);
+  --color-blue-700: var(--color-zinc-900);
+  --color-blue-800: var(--color-zinc-950);
 
   --background: var(--color-white);
   --foreground: var(--color-zinc-900);
@@ -52,4 +60,20 @@
   --border: var(--color-zinc-200);
   --input: var(--color-zinc-300);
   --ring: var(--color-blue-700);
+}
+
+/* A card with a tear-off stub, 10 wide for ticket-10: a notch at each end of the perforation */
+@utility ticket-* {
+  --stub: --spacing(--value(integer));
+  mask:
+    radial-gradient(circle at var(--stub) 0, transparent 6px, black 6.5px) no-clip,
+    radial-gradient(circle at var(--stub) 100%, transparent 6px, black 6.5px) no-clip;
+  mask-composite: intersect;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none;
+    transition: none;
+  }
 }

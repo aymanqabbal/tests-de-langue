@@ -17,6 +17,11 @@ export function formatLocalDate(date: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** "2027-01-15" → "janv." */
+export function shortMonth(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" });
+}
+
 /** "Vendredi 15 janvier 2027 à 09:30", local to the test centre */
 export function sessionMoment(session: Pick<TestSession, "date" | "time">): string {
   return `${formatLocalDate(session.date)} à ${session.time}`;

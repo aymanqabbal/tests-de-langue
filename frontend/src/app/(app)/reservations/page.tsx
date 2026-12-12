@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function ReservationsPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Réservations</h1>
         <p className="text-zinc-600">

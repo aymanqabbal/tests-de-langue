@@ -92,7 +92,7 @@ export function AdminSessionList() {
     content = <SessionListSkeleton />;
   } else if (data.items.length > 0) {
     content = (
-      <div className="space-y-6">
+      <div className="animate-in space-y-6 duration-300 fade-in-0 slide-in-from-bottom-2">
         <ul aria-busy={isFetching} className={cx("space-y-3 transition-opacity", isFetching && "opacity-60")}>
           {data.items.map((session) => (
             <li key={session.id}>

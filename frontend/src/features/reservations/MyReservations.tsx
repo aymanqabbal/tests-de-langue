@@ -70,17 +70,17 @@ type ReservationGroupProps = {
 function ReservationGroup({ title, reservations, empty, onCancel }: ReservationGroupProps) {
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium text-zinc-600">{title}</h3>
+      <h3 className="text-xs font-medium text-zinc-500">{title}</h3>
       {reservations.length === 0 ? (
         <p className="text-sm text-zinc-600">{empty}</p>
       ) : (
         <ul aria-label={title} className="space-y-2">
           {reservations.map(({ id, canCancel, session }) => (
-            <li key={id}>
-              <Card className="flex-row flex-wrap items-center justify-between gap-3 p-4">
+            <li key={id} className="animate-in duration-300 fade-in-0 slide-in-from-bottom-2">
+              <Card className="relative ticket-5 flex-row flex-wrap items-center justify-between gap-3 p-4 pl-9 before:absolute before:inset-y-0 before:left-0 before:w-(--stub) before:bg-muted not-has-[button]:opacity-80 has-[button]:before:bg-primary">
                 <div className="min-w-0 space-y-0.5">
                   <p className="font-semibold text-zinc-900">{languageLabel(session.language)}</p>
-                  <p className="text-sm text-zinc-700">
+                  <p className="text-sm text-zinc-700 tabular-nums">
                     <time dateTime={session.startsAt}>{sessionMoment(session)}</time>
                   </p>
                   <p className="text-sm break-words text-zinc-600">{session.location}</p>

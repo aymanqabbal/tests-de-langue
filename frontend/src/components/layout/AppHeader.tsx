@@ -19,7 +19,7 @@ export function AppHeader() {
 
   // Always a single row: below md the logo goes without its name
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white">
+    <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-zinc-50/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center gap-x-2 px-4 py-3 sm:px-6 md:gap-x-8">
         <Link href="/reservations" className="shrink-0 rounded-md">
           <Logo nameClassName="max-md:sr-only" />
@@ -35,8 +35,8 @@ export function AppHeader() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "rounded-md px-2 py-2 text-[0.8125rem] font-medium whitespace-nowrap sm:text-sm md:px-3",
-                  active ? "bg-blue-50 text-blue-800" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+                  "rounded-md px-2 py-2 text-[0.8125rem] font-medium whitespace-nowrap transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-50 sm:text-sm md:px-3",
+                  active ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900",
                 )}
               >
                 {label}
