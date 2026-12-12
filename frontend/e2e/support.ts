@@ -35,3 +35,14 @@ export async function pickDate(page: Page, label: string, isoDay: string) {
   await calendar.getByRole("button", { name: new RegExp(` ${name}`) }).click();
   await expect(calendar).toBeHidden();
 }
+
+/** Picks "14:30" in the hours and minutes of a time field */
+export async function pickTime(page: Page, label: string, time: string) {
+  const [hour, minute] = time.split(":");
+  await page.getByLabel(label, { exact: true }).click();
+
+  const picker = page.getByRole("dialog", { name: `${label} : choisir une heure` });
+  await picker.getByRole("listbox", { name: "Heures" }).getByRole("option", { name: hour, exact: true }).click();
+  await picker.getByRole("listbox", { name: "Minutes" }).getByRole("option", { name: minute, exact: true }).click();
+  await expect(picker).toBeHidden();
+}

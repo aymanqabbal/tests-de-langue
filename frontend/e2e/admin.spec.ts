@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN_EMAIL, adminPassword, logIn, pickDate } from "./support";
+import { ADMIN_EMAIL, adminPassword, logIn, pickDate, pickTime } from "./support";
 
 test("an admin creates a session, finds it in the list and deletes it", async ({ page }, testInfo) => {
   const location = `Centre de test ${testInfo.project.name} ${Date.now()}`;
@@ -17,7 +17,7 @@ test("an admin creates a session, finds it in the list and deletes it", async ({
     await page.getByLabel("Langue").selectOption({ label: "Allemand" });
     await page.getByLabel("Nombre de places").fill("12");
     await pickDate(page, "Date", day);
-    await page.getByLabel("Heure").fill("10:30");
+    await pickTime(page, "Heure", "10:30");
     await page.getByLabel("Fuseau horaire").selectOption("Europe/Paris");
     await page.getByLabel("Lieu").fill(location);
     await page.getByRole("button", { name: "Créer la session" }).click();

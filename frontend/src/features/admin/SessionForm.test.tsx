@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import MockAdapter from "axios-mock-adapter";
 import { createSession, type SessionInput, updateSession } from "@/lib/api/endpoints/admin-sessions";
 import { http } from "@/lib/api/http";
-import { pickDate } from "@/test/pickers";
+import { pickDate, pickTime } from "@/test/pickers";
 import { testSession } from "@/test/sessions";
 import { SessionForm } from "./SessionForm";
 
@@ -36,8 +36,7 @@ async function fillIn(
     await pickDate(events, "Date", values.date);
   }
   if (values.time !== undefined) {
-    await events.clear(screen.getByLabelText("Heure"));
-    await events.type(screen.getByLabelText("Heure"), values.time);
+    await pickTime(events, "Heure", values.time);
   }
   if (values.timezone !== undefined) {
     await events.selectOptions(screen.getByLabelText("Fuseau horaire"), values.timezone);
@@ -146,7 +145,7 @@ describe("SessionForm", () => {
 
       expect(screen.getByLabelText("Langue")).toHaveValue("fr");
       expect(screen.getByLabelText("Date")).toHaveTextContent("15 janvier 2027");
-      expect(screen.getByLabelText("Heure")).toHaveValue("09:30");
+      expect(screen.getByLabelText("Heure")).toHaveTextContent("09:30");
       expect(screen.getByLabelText("Nombre de places")).toHaveValue(12);
       expect(screen.getByLabelText("Nombre de places")).toHaveAccessibleDescription("Déjà réservées : 5.");
       const save = screen.getByRole("button", { name: "Enregistrer" });

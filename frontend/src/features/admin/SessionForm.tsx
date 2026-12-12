@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/DateField";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
+import { TimeField } from "@/components/ui/TimeField";
 import { LANGUAGE_OPTIONS } from "@/features/sessions/languages";
 import type { SessionInput } from "@/lib/api/endpoints/admin-sessions";
 import { errorMessage } from "@/lib/api/error-messages";
@@ -125,7 +126,11 @@ export function SessionForm({ session, submitLabel, onSubmit, cancelHref }: Sess
           render={({ field }) => <DateField label="Date" error={errors.date?.message} {...field} />}
         />
 
-        <TextField label="Heure" type="time" error={errors.time?.message} {...register("time")} />
+        <Controller
+          control={control}
+          name="time"
+          render={({ field }) => <TimeField label="Heure" error={errors.time?.message} {...field} />}
+        />
 
         <SelectField
           label="Fuseau horaire"
