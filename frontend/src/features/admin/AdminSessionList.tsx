@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { RetryAlert } from "@/components/ui/RetryAlert";
+import { Toast } from "@/components/ui/Toast";
 import { SessionListSkeleton } from "@/features/sessions/SessionBrowser";
 import { filtersToSearch, hasActiveFilters, parseSessionFilters } from "@/features/sessions/filters";
 import { SessionFiltersForm } from "@/features/sessions/SessionFiltersForm";
@@ -92,7 +92,7 @@ export function AdminSessionList() {
     content = <SessionListSkeleton />;
   } else if (data.items.length > 0) {
     content = (
-      <div className="space-y-6">
+      <div className="animate-in space-y-6 duration-300 fade-in-0 slide-in-from-bottom-2">
         <ul aria-busy={isFetching} className={cx("space-y-3 transition-opacity", isFetching && "opacity-60")}>
           {data.items.map((session) => (
             <li key={session.id}>
@@ -167,7 +167,7 @@ export function AdminSessionList() {
 
       <SessionFiltersForm filters={{ ...params, available: false }} onChange={applyFilters} showAvailable={false} />
 
-      {shownNotice ? <Alert variant="success">{shownNotice}</Alert> : null}
+      <Toast message={shownNotice ? { variant: "success", text: shownNotice } : null} onClose={() => setNotice(null)} />
 
       {content}
 

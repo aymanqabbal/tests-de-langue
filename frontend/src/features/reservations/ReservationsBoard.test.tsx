@@ -49,11 +49,12 @@ describe("ReservationsBoard", () => {
     expect(await screen.findByText("Votre place est réservée.")).toBeInTheDocument();
     const mine = await screen.findByRole("list", { name: "À venir" });
     expect(mine).toHaveTextContent("Français");
-    expect(screen.getByText("Réservée")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Réservée la session de français/ })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /^Réserver/ })).not.toBeInTheDocument();
 
-    // The confirmation must not stay over the list
+    // The confirmation must not stay over the list: it closes, then fades out
     act(() => jest.advanceTimersByTime(5000));
+    act(() => jest.advanceTimersByTime(150));
     expect(screen.queryByText("Votre place est réservée.")).not.toBeInTheDocument();
   });
 

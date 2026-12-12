@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/TextField";
+import { Toast } from "@/components/ui/Toast";
 import { useCurrentUser } from "@/features/auth/CurrentUserProvider";
 import * as meApi from "@/lib/api/endpoints/me";
 import type { ProfileChanges } from "@/lib/api/endpoints/me";
@@ -70,7 +71,10 @@ export function ProfileForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {formError ? <Alert>{formError}</Alert> : null}
-      {saved && !isDirty ? <Alert variant="success">Vos informations ont été enregistrées.</Alert> : null}
+      <Toast
+        message={saved && !isDirty ? { variant: "success", text: "Vos informations ont été enregistrées." } : null}
+        onClose={() => setSaved(false)}
+      />
 
       <TextField label="Nom complet" autoComplete="name" error={errors.name?.message} {...register("name")} />
       <TextField
