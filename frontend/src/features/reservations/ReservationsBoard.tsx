@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { Toast, type ToastMessage } from "@/components/ui/Toast";
 import { SessionBrowser } from "@/features/sessions/SessionBrowser";
 import { createReservation } from "@/lib/api/endpoints/reservations";
 import { errorMessage } from "@/lib/api/error-messages";
@@ -11,26 +10,12 @@ import type { TestSession } from "@/lib/api/types";
 import { CancelReservationDialog } from "./CancelReservationDialog";
 import { MyReservations } from "./MyReservations";
 
-type Notice = { variant: "success" | "destructive"; text: string };
-
-/** A confirmation goes away by itself, an error stays until it is closed */
-const CONFIRMATION_DURATION_MS = 5000;
-
 /** The sessions to book next to the user's reservations, kept in step with each other */
 export function ReservationsBoard() {
   const [version, setVersion] = useState(0);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<ToastMessage | null>(null);
   const [toCancel, setToCancel] = useState<{ reservationId: string; session: TestSession } | null>(null);
   const reload = () => setVersion((value) => value + 1);
-
-  useEffect(() => {
-    if (notice?.variant !== "success") {
-      return;
-    }
-    const timer = setTimeout(() => setNotice(null), CONFIRMATION_DURATION_MS);
-
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   const book = async (session: TestSession) => {
     setNotice(null);
@@ -67,18 +52,7 @@ export function ReservationsBoard() {
       </section>
 
       {/* Pinned to the bottom of the screen: the button clicked may be far down the list */}
-      {notice ? (
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md animate-in duration-300 fade-in-0 slide-in-from-bottom-4">
-          <Alert variant={notice.variant} className="shadow-lg">
-            <div className="flex items-center justify-between gap-3">
-              <span>{notice.text}</span>
-              <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>
-                Fermer
-              </Button>
-            </div>
-          </Alert>
-        </div>
-      ) : null}
+      <Toast message={notice} onClose={() => setNotice(null)} />
 
       {toCancel ? (
         <CancelReservationDialog

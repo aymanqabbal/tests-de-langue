@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { RetryAlert } from "@/components/ui/RetryAlert";
+import { Toast } from "@/components/ui/Toast";
 import { SessionListSkeleton } from "@/features/sessions/SessionBrowser";
 import { filtersToSearch, hasActiveFilters, parseSessionFilters } from "@/features/sessions/filters";
 import { SessionFiltersForm } from "@/features/sessions/SessionFiltersForm";
@@ -167,7 +167,7 @@ export function AdminSessionList() {
 
       <SessionFiltersForm filters={{ ...params, available: false }} onChange={applyFilters} showAvailable={false} />
 
-      {shownNotice ? <Alert variant="success">{shownNotice}</Alert> : null}
+      <Toast message={shownNotice ? { variant: "success", text: shownNotice } : null} onClose={() => setNotice(null)} />
 
       {content}
 

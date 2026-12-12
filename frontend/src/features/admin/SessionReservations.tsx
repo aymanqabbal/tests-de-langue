@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InitialsAvatar } from "@/components/ui/InitialsAvatar";
 import { RetryAlert } from "@/components/ui/RetryAlert";
+import { Toast } from "@/components/ui/Toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sessionMoment } from "@/features/sessions/format";
 import { languageLabel } from "@/features/sessions/languages";
@@ -74,7 +75,10 @@ export function SessionReservations({ id }: { id: string }) {
         </p>
       </div>
 
-      {removed ? <Alert variant="success">La réservation a été annulée.</Alert> : null}
+      <Toast
+        message={removed ? { variant: "success", text: "La réservation a été annulée." } : null}
+        onClose={() => setRemoved(false)}
+      />
 
       {reservations.data.length === 0 ? (
         <EmptyState title="Aucune réservation pour cette session." />
