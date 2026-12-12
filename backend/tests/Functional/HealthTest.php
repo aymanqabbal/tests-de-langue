@@ -18,9 +18,10 @@ final class HealthTest extends ApiTestCase
 
     public function testUnknownRoutesReturnAProblem(): void
     {
-        $this->requestJson('GET', '/api/does-not-exist');
+        $body = $this->requestJson('GET', '/api/does-not-exist');
 
         self::assertProblem(404, 'not_found');
+        self::assertSame('Not Found', $body['detail']);
     }
 
     public function testWrongMethodReturnsAProblemWithTheAllowedMethods(): void

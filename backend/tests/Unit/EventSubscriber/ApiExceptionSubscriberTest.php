@@ -12,7 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -41,6 +43,19 @@ final class ApiExceptionSubscriberTest extends TestCase
         $body = $this->problem($event, 405);
         self::assertSame('method_not_allowed', $body['code']);
         self::assertSame('GET, POST', $event->getResponse()?->headers->get('Allow'));
+    }
+
+    public function testDoesNotRepeatTheUrlTheRouterReceived(): void
+    {
+        $exception = new NotFoundHttpException(
+            'No route found for "DELETE http://backend/api/reservations/abc"',
+            new ResourceNotFoundException(),
+        );
+
+        $body = $this->problem($this->dispatch($exception), 404);
+
+        self::assertSame('not_found', $body['code']);
+        self::assertSame('Not Found', $body['detail']);
     }
 
     public function testListsTheValidationViolations(): void

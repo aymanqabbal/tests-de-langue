@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 
@@ -75,11 +76,14 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
 
         if ($exception instanceof HttpExceptionInterface) {
             $status = $exception->getStatusCode();
+            // The router's messages repeat the URL as the backend received it,
+            // internal host name included: the client already knows its URL
+            $plain = '' === $exception->getMessage() || $exception->getPrevious() instanceof RoutingException;
 
             return new ProblemResponse(
                 $status,
                 self::CODES_BY_STATUS[$status] ?? 'http_error',
-                '' !== $exception->getMessage() ? $exception->getMessage() : (Response::$statusTexts[$status] ?? 'Error'),
+                $plain ? (Response::$statusTexts[$status] ?? 'Error') : $exception->getMessage(),
                 headers: $exception->getHeaders(),
             );
         }
