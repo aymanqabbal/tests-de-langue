@@ -15,6 +15,8 @@ use Doctrine\Bundle\MongoDBBundle\Repository\ServiceDocumentRepository;
 use Doctrine\ODM\MongoDB\Query\Builder;
 use MongoDB\BSON\ObjectId;
 use MongoDB\DeleteResult;
+use MongoDB\Driver\Session;
+use MongoDB\UpdateResult;
 
 /**
  * @extends ServiceDocumentRepository<TestSession>
@@ -118,37 +120,44 @@ class TestSessionRepository extends ServiceDocumentRepository
     }
 
     /**
-     * Takes one seat, if the session hasn't started and still has one.
+     * Takes one seat within the transaction, if the session hasn't started
+     * and still has one.
      *
-     * The check and the increment are a single atomic update: when several
-     * people go for the last seat at once, only one of them gets it.
+     * The check and the increment are a single update: when several people go
+     * for the last seat at once, only one of them gets it, the others find the
+     * session full.
+     *
+     * The session loaded in memory keeps its old count: the transaction may
+     * still be rolled back. Refresh it once the transaction is committed.
      *
      * @return bool false when the session doesn't exist, has started or is full
      */
-    public function claimSeat(string $id, \DateTimeImmutable $now): bool
+    public function claimSeat(string $id, \DateTimeImmutable $now, Session $transaction): bool
     {
-        return null !== $this->createQueryBuilder()
-            ->findAndUpdate()
-            ->returnNew()
-            ->refresh()
+        $result = $this->createQueryBuilder()
+            ->updateOne()
             ->field('id')->equals($id)
             ->field('startsAt')->gt($now)
             ->addAnd(['$expr' => ['$lt' => ['$reservedCount', '$capacity']]])
             ->field('reservedCount')->inc(1)
-            ->getQuery()
+            ->getQuery(['session' => $transaction])
             ->execute();
+
+        return $result instanceof UpdateResult && 1 === $result->getModifiedCount();
     }
 
-    public function releaseSeat(string $id): void
+    /**
+     * Gives one seat back within the transaction. Like claimSeat(), it leaves
+     * the session loaded in memory as it was.
+     */
+    public function releaseSeat(string $id, Session $transaction): void
     {
         $this->createQueryBuilder()
-            ->findAndUpdate()
-            ->returnNew()
-            ->refresh()
+            ->updateOne()
             ->field('id')->equals($id)
             ->field('reservedCount')->gt(0)
             ->field('reservedCount')->inc(-1)
-            ->getQuery()
+            ->getQuery(['session' => $transaction])
             ->execute();
     }
 
@@ -156,10 +165,10 @@ class TestSessionRepository extends ServiceDocumentRepository
      * Sets the booked seat count of every session to its number of
      * reservations, and returns how many counts were wrong.
      *
-     * A booking interrupted between taking the seat and saving the
-     * reservation leaves a seat taken for nobody: this gives it back. It is a
-     * repair tool: a booking made while it runs may be counted wrong, so run
-     * it when the app is idle.
+     * The demo data uses it after writing its reservations directly. It also
+     * repairs counts that went wrong before bookings and cancellations were
+     * transactions, or after a manual change to the database. Run it while
+     * the app is idle: a booking made at the same time may be counted wrong.
      */
     public function recountReservedSeats(): int
     {

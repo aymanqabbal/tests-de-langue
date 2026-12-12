@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Reservation;
 use App\Document\TestSession;
 use App\Document\User;
 use App\Exception\AlreadyReservedException;
+use App\Repository\MongoTransaction;
 use App\Repository\ReservationRepository;
 use App\Repository\TestSessionRepository;
 use App\Service\ReservationService;
@@ -89,9 +90,10 @@ final class BookSessionTest extends ApiTestCase
 
     /**
      * Two requests of the same user can both pass the "already booked?" check:
-     * the unique index stops the second one, which must give its seat back.
+     * the unique index stops the second one, and its transaction gives the
+     * seat it took back.
      */
-    public function testGivesTheSeatBackWhenTheUniqueIndexRefusesADuplicate(): void
+    public function testRollsTheSeatBackWhenTheUniqueIndexRefusesADuplicate(): void
     {
         $session = $this->createSession();
         $this->book((string) $session->getId());
@@ -102,7 +104,12 @@ final class BookSessionTest extends ApiTestCase
             ->onlyMethods(['isBooked'])
             ->getMock();
         $reservations->expects(self::once())->method('isBooked')->willReturn(false);
-        $service = new ReservationService($reservations, static::getContainer()->get(TestSessionRepository::class), new MockClock(self::NOW));
+        $service = new ReservationService(
+            $reservations,
+            static::getContainer()->get(TestSessionRepository::class),
+            static::getContainer()->get(MongoTransaction::class),
+            new MockClock(self::NOW),
+        );
         $user = $this->documentManager()->find(User::class, $this->user->getId());
         self::assertNotNull($user);
 
@@ -112,6 +119,8 @@ final class BookSessionTest extends ApiTestCase
         } catch (AlreadyReservedException) {
         }
 
+        $loaded = $this->documentManager()->find(TestSession::class, $session->getId());
+        self::assertSame(1, $loaded?->getReservedCount(), 'The session in memory keeps the saved count');
         self::assertSame(1, $this->reservedCount($session));
     }
 

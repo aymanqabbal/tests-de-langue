@@ -9,7 +9,9 @@ use App\Document\TestSession;
 use App\Document\User;
 use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
 use Doctrine\Bundle\MongoDBBundle\Repository\ServiceDocumentRepository;
+use MongoDB\BSON\ObjectId;
 use MongoDB\DeleteResult;
+use MongoDB\Driver\Session;
 
 /**
  * @extends ServiceDocumentRepository<Reservation>
@@ -93,23 +95,45 @@ class ReservationRepository extends ServiceDocumentRepository
         return $reservations;
     }
 
-    public function save(Reservation $reservation): void
+    /**
+     * Writes the reservation within the transaction and returns the id it got.
+     *
+     * An insert query rather than persist() and flush(): the document manager
+     * can't write within a transaction it didn't start. The fields come from
+     * the mapping, so the document is the one flush() would write.
+     */
+    public function insert(Reservation $reservation, Session $transaction): string
     {
-        $this->getDocumentManager()->persist($reservation);
-        $this->getDocumentManager()->flush();
+        $metadata = $this->getClassMetadata();
+        if ([] !== $metadata->lifecycleCallbacks) {
+            throw new \LogicException('Reservation has lifecycle callbacks, which only flush() runs: insert() would skip them.');
+        }
+
+        $id = new ObjectId();
+        $insert = $this->createQueryBuilder()->insert();
+        foreach ($metadata->getFieldNames() as $field) {
+            $value = $metadata->isIdentifier($field) ? $id : $metadata->getFieldValue($reservation, $field);
+            if (null !== $value || $metadata->isNullable($field)) {
+                $insert->field($field)->set($value);
+            }
+        }
+        $insert->getQuery(['session' => $transaction])->execute();
+
+        return (string) $id;
     }
 
     /**
+     * Deletes the reservation within the transaction.
+     *
      * @return bool false when it was already deleted, by a request made at the same moment for instance
      */
-    public function delete(Reservation $reservation): bool
+    public function delete(Reservation $reservation, Session $transaction): bool
     {
         $result = $this->createQueryBuilder()
             ->remove()
             ->field('id')->equals($reservation->getId())
-            ->getQuery()
+            ->getQuery(['session' => $transaction])
             ->execute();
-        $this->getDocumentManager()->detach($reservation);
 
         return $result instanceof DeleteResult && $result->getDeletedCount() > 0;
     }

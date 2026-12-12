@@ -7,6 +7,19 @@ services:
   mongo:
     image: mongo:8.0
     restart: unless-stopped
+    # Bookings and cancellations use transactions, which need a replica set: here
+    # one with a single member. With authentication on, replica set members
+    # authenticate each other with a key file, generated at each start.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        head -c 756 /dev/urandom | base64 > /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown mongodb:mongodb /tmp/mongo-keyfile
+        exec docker-entrypoint.sh "$$@"
+      - mongo-entrypoint
+    command: ["mongod", "--replSet", "rs0", "--keyFile", "/tmp/mongo-keyfile"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-root}
@@ -16,7 +29,15 @@ services:
       # Through the container's network address, not localhost: on a new volume the
       # image first runs a setup server on localhost only, then restarts it. A check
       # on localhost could pass during that setup and start the backend too early.
-      test: ["CMD-SHELL", "mongosh --quiet --host \"$$HOSTNAME\" --eval \"db.adminCommand('ping').ok\""]
+      # The first check starts the replica set, healthy once this member is primary.
+      # The credentials are read from the environment, so they never show in `ps`.
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host "$$HOSTNAME" --eval "
+          db.getSiblingDB('admin').auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD);
+          try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }
+          quit(db.hello().isWritablePrimary ? 0 : 1)"
       interval: 5s
       timeout: 5s
       retries: 20

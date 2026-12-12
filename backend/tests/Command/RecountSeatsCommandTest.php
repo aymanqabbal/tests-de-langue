@@ -20,7 +20,7 @@ final class RecountSeatsCommandTest extends KernelTestCase
     {
         $kernel = self::bootKernel();
         $this->resetDatabase();
-        // A seat taken by a booking that never saved its reservation
+        // A seat taken for nobody, as a booking interrupted before bookings were transactions left it
         $drifted = $this->createSession(reserved: 2);
         $this->documentManager()->persist(new Reservation($this->createUser(), $drifted, new \DateTimeImmutable()));
         $empty = $this->createSession(time: '14:00', reserved: 1);

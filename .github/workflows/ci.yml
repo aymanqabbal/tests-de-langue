@@ -19,19 +19,14 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    services:
-      # The functional tests use a real database (ets_test), reached on localhost:27017
-      mongo:
-        image: mongo:8.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     steps:
       - uses: actions/checkout@v7
+
+      # The functional tests use a real database (ets_test): the MongoDB of the
+      # dev stack, a replica set as transactions need, reached on localhost:27017
+      - name: Start MongoDB
+        working-directory: .
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait mongo
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -54,6 +49,8 @@ jobs:
         run: vendor/bin/php-cs-fixer check --show-progress=none
 
       - name: PHPUnit
+        env:
+          MONGODB_URI: mongodb://root:root@localhost:27017/?authSource=admin
         run: php bin/phpunit --coverage-text --only-summary-for-coverage-text
 
   frontend:

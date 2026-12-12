@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   reservation_not_found: "Cette réservation a déjà été annulée.",
   session_has_reservations: "Cette session a des réservations : elle ne peut pas être supprimée.",
   capacity_below_reserved: "Le nombre de places ne peut pas être inférieur au nombre de réservations.",
+  too_busy: "Beaucoup de demandes arrivent en même temps. Réessayez dans un instant.",
   backend_unavailable: "Le service est momentanément indisponible. Réessayez dans quelques instants.",
   backend_timeout: "Le service met trop de temps à répondre. Réessayez dans quelques instants.",
   network_error: "Impossible de joindre le serveur. Vérifiez votre connexion internet.",

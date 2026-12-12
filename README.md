@@ -106,9 +106,9 @@ Chaque ligne du sujet, avec l'endroit où elle est réalisée et les tests qui l
 | Utilisateurs : enregistrement et mise à jour (nom, email) | [UserService.php](backend/src/Service/UserService.php), [MeController.php](backend/src/Controller/MeController.php) | `RegistrationTest`, `UpdateProfileTest` |
 | CRUD des sessions (langue, date, heure, lieu, nombre de places) | [AdminSessionController.php](backend/src/Controller/AdminSessionController.php) (écriture, réservé aux admins), [TestSessionController.php](backend/src/Controller/TestSessionController.php) (lecture) | `SessionManagementTest`, `ShowSessionTest`, frontend `SessionForm.test.tsx`, `AdminSessionList.test.tsx`, e2e `admin.spec.ts` |
 | Pagination de la liste des sessions | [SessionListQuery.php](backend/src/Dto/Request/SessionListQuery.php), [Pagination.php](backend/src/Dto/Response/Pagination.php), [TestSessionRepository.php](backend/src/Repository/TestSessionRepository.php) | `ListSessionsTest::testPaginates` |
-| Réserver une session s'il reste des places | [ReservationService.php](backend/src/Service/ReservationService.php), `TestSessionRepository::claimSeat()` (prise de place atomique) | `BookSessionTest::testCannotBookAFullSession`, `BookingRaceTest::testFiftyUsersRaceForFiveSeats` |
-| Consulter et annuler ses propres réservations | [ReservationController.php](backend/src/Controller/ReservationController.php), [ReservationVoter.php](backend/src/Security/Voter/ReservationVoter.php) | `MyReservationsTest::testListsOnlyMyReservationsEarliestSessionFirst`, `testOnlyTheOwnerOrAnAdminCanCancel` |
-| Une seule réservation par utilisateur et par session | Index unique `{user_id, session_id}` sur [Reservation.php](backend/src/Document/Reservation.php), plus une vérification préalable | `BookSessionTest::testCannotBookTheSameSessionTwice`, `testGivesTheSeatBackWhenTheUniqueIndexRefusesADuplicate`, `BookingRaceTest::testOneUserBookingTenTimesAtOnceGetsOneSeat` |
+| Réserver une session s'il reste des places | [ReservationService.php](backend/src/Service/ReservationService.php) : la réservation et `TestSessionRepository::claimSeat()` dans une même transaction ([MongoTransaction.php](backend/src/Repository/MongoTransaction.php)) | `BookSessionTest::testCannotBookAFullSession`, `BookingRaceTest::testFiftyUsersRaceForFiveSeats` |
+| Consulter et annuler ses propres réservations | [ReservationController.php](backend/src/Controller/ReservationController.php), [ReservationVoter.php](backend/src/Security/Voter/ReservationVoter.php) | `MyReservationsTest::testListsOnlyMyReservationsEarliestSessionFirst`, `testOnlyTheOwnerOrAnAdminCanCancel`, `testACancellationThatFailsHalfwayChangesNothing` |
+| Une seule réservation par utilisateur et par session | Index unique `{user_id, session_id}` sur [Reservation.php](backend/src/Document/Reservation.php), plus une vérification préalable | `BookSessionTest::testCannotBookTheSameSessionTwice`, `testRollsTheSeatBackWhenTheUniqueIndexRefusesADuplicate`, `BookingRaceTest::testOneUserBookingTenTimesAtOnceGetsOneSeat` |
 | Validation des données avec les outils Symfony | DTO de [src/Dto/Request/](backend/src/Dto/Request) avec attributs `Assert`, `#[MapRequestPayload]` et `#[MapQueryString]`, contrainte [ValidSessionSchedule](backend/src/Validator/ValidSessionSchedule.php) | `RegistrationTest::testRejectsInvalidData`, `SessionManagementTest::testRejectsInvalidInput`, `ListSessionsTest::testRejectsInvalidQueries` |
 
 ### Base de données (MongoDB)
@@ -134,7 +134,7 @@ Chaque ligne du sujet, avec l'endroit où elle est réalisée et les tests qui l
 
 | Couche | Technologie | Version |
 |---|---|---|
-| Base de données | MongoDB | 8.0 (image `mongo:8.0`) |
+| Base de données | MongoDB, en replica set à un membre | 8.0 (image `mongo:8.0`) |
 | Serveur PHP | FrankenPHP (Caddy) | 1, image `dunglas/frankenphp:1-php8.4` |
 | Langage backend | PHP | 8.4 |
 | Framework backend | Symfony (LTS) | 7.4 |
@@ -161,8 +161,10 @@ Trois services Docker : le frontend Next.js (port 3000), l'API Symfony (port 800
   passe par un proxy qui lit le cookie et transmet la requête à Symfony avec `Authorization: Bearer`.
 - **Symfony reste une API REST classique**, sans état, authentifiée par jeton Bearer. Elle peut être
   appelée directement (curl, application mobile) sur le port 8000.
-- **MongoDB n'est pas exposé** par la pile de production ; la pile de développement le publie sur
-  `127.0.0.1:27017` pour Compass ou mongosh.
+- **MongoDB tourne en replica set à un seul membre**, ce qu'exigent les transactions ; son healthcheck
+  l'initialise au premier démarrage. Il n'est pas exposé par la pile de production ; la pile de
+  développement le publie sur `127.0.0.1:27017` pour Compass ou mongosh (ajouter `directConnection=true` à
+  l'URI).
 - Couches du backend : contrôleurs fins, DTO validés, services métier, dépôts. Les erreurs sortent toutes au
   format `application/problem+json` (RFC 9457) avec un `code` stable que le frontend traduit en français.
 
@@ -186,7 +188,7 @@ Documentation complète sur [SwaggerHub](https://app.swaggerhub.com/apis/AYMANQA
 
 | Méthode | Chemin | Accès | Rôle et réponses |
 |---|---|---|---|
-| `GET` | `/api/health` | public | Ping MongoDB : 200 `{"status":"ok","mongo":"ok"}` ou 503. Sert au healthcheck Docker |
+| `GET` | `/api/health` | public | Ping MongoDB : 200 `{"status":"ok","mongo":"ok"}`, ou 503 si MongoDB ne répond pas ou ne tourne pas en replica set. Sert au healthcheck Docker |
 | `POST` | `/api/auth/register` | public | `{name, email, password}`. 201 avec l'utilisateur ; 409 `email_already_used` ; 422 |
 | `POST` | `/api/auth/login` | public | `{email, password}`. 200 `{token, expiresIn, user}` ; 401 `invalid_credentials` ; 429 `too_many_attempts` (en-tête `Retry-After`) |
 | `POST` | `/api/auth/logout` | connecté | Révoque le jeton utilisé (liste de blocage jusqu'à son expiration). 204 |
@@ -228,8 +230,9 @@ champs refusés, ici une session créée à 02:30 le jour du passage à l'heure 
 ```
 
 Autres codes : 401 `authentication_required`, `invalid_token` ou `token_expired` ; 400 `bad_request`
-(JSON invalide) ; 415 `unsupported_media_type` ; 405 `method_not_allowed` ; 500 `internal_error`, sans
-détail interne hors mode debug. Le BFF ajoute 403 `cross_site_request`, 502 `backend_unavailable` et
+(JSON invalide) ; 415 `unsupported_media_type` ; 405 `method_not_allowed` ; 503 `too_busy` (réservation ou
+annulation encore en conflit avec d'autres au bout de 5 secondes) ; 500 `internal_error`, sans détail
+interne hors mode debug. Le BFF ajoute 403 `cross_site_request`, 502 `backend_unavailable` et
 504 `backend_timeout`.
 
 Essai direct avec curl (`jq` sert à extraire le jeton) :
@@ -273,17 +276,23 @@ curl -s 'localhost:8000/api/sessions?limit=2&language=fr' -H "Authorization: Bea
 
 **Requêtes simultanées**
 
-Chaque étape est une opération atomique sur un seul document, sans transaction.
-- Prendre une place est une seule mise à jour conditionnelle de la session (`claimSeat`) : filtre « pas
-  commencée et `reservedCount < capacity` », puis `$inc` de 1. Pour la dernière place, MongoDB applique les
-  deux mises à jour l'une après l'autre : la seconde ne trouve plus de document et reçoit 409 `session_full`.
-- Si le même utilisateur réserve deux fois au même moment, les deux requêtes passent la vérification
-  préalable. L'index unique `{user_id, session_id}` refuse la seconde insertion, et la place prise en trop
-  est rendue.
-- La place est prise avant l'écriture de la réservation. Si le processus s'arrêtait entre les deux, une place
-  serait perdue (jamais de surréservation) ; `app:sessions:recount` recalcule alors les compteurs.
-- Seule la requête qui a réellement supprimé une réservation rend la place : dix annulations simultanées de
-  la même réservation ne libèrent qu'une place.
+Réserver et annuler modifient deux documents : la réservation et le compteur `reservedCount` de la session.
+Les deux écritures passent par une transaction MongoDB
+([MongoTransaction.php](backend/src/Repository/MongoTransaction.php)) : elles réussissent ensemble ou pas
+du tout, et le compteur reste égal au nombre de réservations même si une requête échoue en route.
+- Réserver écrit la réservation, puis prend la place par une mise à jour conditionnelle de la session :
+  filtre « pas commencée et `reservedCount < capacity` », puis `$inc` de 1. S'il ne reste plus de place, la
+  transaction est annulée et la requête reçoit 409 `session_full`.
+- Pour la dernière place, deux transactions modifient la même session : MongoDB en refuse une (conflit
+  d'écriture), qui est relancée. Son filtre ne correspond plus, elle reçoit 409 `session_full`.
+- Si le même utilisateur réserve deux fois au même moment, l'index unique `{user_id, session_id}` refuse la
+  seconde réservation : sa transaction est annulée, aucune place n'est prise, et elle reçoit 409
+  `already_reserved`.
+- Annuler supprime la réservation et rend la place dans la même transaction. Seule la requête qui a
+  réellement supprimé la réservation rend la place : dix annulations simultanées ne libèrent qu'une place.
+- Une transaction en conflit est relancée après une courte pause aléatoire ; au bout de 5 secondes, la
+  requête reçoit 503 `too_busy`. La réservation est écrite avant la place pour bloquer la session, que
+  toutes les réservations modifient, le moins longtemps possible.
 - L'administration suit le même principe : une modification ne passe que si `reservedCount` ne dépasse pas
   la nouvelle capacité, une suppression que si `reservedCount` vaut 0. Le filtre lit le compteur au moment
   même de l'écriture.
@@ -369,7 +378,7 @@ tourner. En cas d'échec, le rapport Playwright est dans `frontend/playwright-re
 
 | Job | Étapes |
 |---|---|
-| `backend` | PHP 8.4 et un service MongoDB : PHPStan, PHP-CS-Fixer, PHPUnit avec la couverture |
+| `backend` | PHP 8.4 et le MongoDB de `docker-compose.yml` (replica set) : PHPStan, PHP-CS-Fixer, PHPUnit avec la couverture |
 | `frontend` | Node 24 : ESLint, `next typegen` et `tsc`, Prettier, Jest avec les seuils de couverture, `next build` |
 | `e2e` | Après les deux autres : `make concurrency` puis `make e2e` ; rapport Playwright conservé en cas d'échec |
 
@@ -432,7 +441,7 @@ volume) : le démarrage prend quelques minutes de plus. Le frontend réinstalle 
 | `backend/src/EventSubscriber/` | Erreurs problem+json, réponses JWT, déconnexion, IP du client |
 | `backend/src/Exception/` | Erreurs métier avec leur statut HTTP et leur code |
 | `backend/src/Model/` | SessionSchedule (date, heure et fuseau vers UTC) |
-| `backend/src/Repository/` | Requêtes et mises à jour atomiques |
+| `backend/src/Repository/` | Requêtes, mises à jour atomiques et transactions (`MongoTransaction`) |
 | `backend/src/Security/` | Fournisseurs d'utilisateurs (email, id) et ReservationVoter |
 | `backend/src/Service/` | UserService, TestSessionService, ReservationService |
 | `backend/src/Validator/` | ValidSessionSchedule |
@@ -465,10 +474,11 @@ volume) : le démarrage prend quelques minutes de plus. Le frontend réinstalle 
 - **Date et heure locales, plus l'instant UTC.** Les centres sont dans plusieurs fuseaux (Londres, Paris,
   Dubaï…). On stocke ce que le centre annonce (`date`, `time`, `timezone`), qui sert au tri et aux filtres,
   et l'instant `startsAt` en UTC, qui sert à savoir si une session a commencé.
-- **Compteur `reservedCount` dénormalisé et mises à jour atomiques plutôt que des transactions.** Les
-  transactions MongoDB exigent un replica set ; une mise à jour conditionnelle d'un seul document est
-  atomique sur une instance simple et suffit pour ne jamais dépasser la capacité. L'index unique empêche les
-  doublons. Le compteur peut être reconstruit (`app:sessions:recount`).
+- **Compteur `reservedCount` dénormalisé, modifié dans la même transaction que la réservation.** La liste
+  affiche les places restantes sans compter les réservations, et la transaction garde le compteur juste même
+  si une requête échoue en route. Le prix : MongoDB doit tourner en replica set (ici à un seul membre), et
+  les transactions en conflit sur une même session sont relancées. L'index unique empêche les doublons ;
+  `app:sessions:recount` reconstruit les compteurs au besoin.
 - **Annulation par suppression.** Le modèle du sujet n'a pas de statut ; supprimer permet de réserver à
   nouveau sans index partiel. Un historique des annulations demanderait un statut et un index unique partiel.
 - **Pagination par offset** (`skip` et `limit`), avec un tri stable grâce à l'id. Suffisant pour quelques
@@ -517,4 +527,5 @@ volume) : le démarrage prend quelques minutes de plus. Le frontend réinstalle 
   dépendances) prend quelques minutes ; `--wait` rend la main quand tout est sain. Pour suivre :
   `docker compose logs -f`.
 - **Un service reste « unhealthy ».** `docker compose ps` puis `docker compose logs backend` : le backend
-  n'est sain que lorsque MongoDB répond (`/api/health`).
+  n'est sain que lorsque MongoDB répond en replica set (`/api/health`). Au premier démarrage, le
+  healthcheck de MongoDB initialise le replica set, ce qui prend quelques secondes.

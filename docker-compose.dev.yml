@@ -5,6 +5,7 @@ services:
   mongo:
     ports:
       # Only reachable from the host machine (useful for Compass / mongosh).
+      # Add directConnection=true to the URI: the replica set knows itself as mongo:27017.
       - "127.0.0.1:${MONGO_PORT:-27017}:27017"
 
   backend:

@@ -12,9 +12,13 @@ use App\Exception\ReservationNotFoundException;
 use App\Exception\SessionFullException;
 use App\Exception\SessionNotFoundException;
 use App\Exception\SessionStartedException;
+use App\Exception\TooBusyException;
 use App\Repository\MongoErrors;
+use App\Repository\MongoTransaction;
 use App\Repository\ReservationRepository;
 use App\Repository\TestSessionRepository;
+use MongoDB\Driver\Exception\ServerException;
+use MongoDB\Driver\Session;
 use Psr\Clock\ClockInterface;
 
 final class ReservationService
@@ -22,19 +26,21 @@ final class ReservationService
     public function __construct(
         private readonly ReservationRepository $reservations,
         private readonly TestSessionRepository $sessions,
+        private readonly MongoTransaction $transaction,
         private readonly ClockInterface $clock,
     ) {
     }
 
     /**
-     * Books a seat. The seat is taken before the reservation is written: if
-     * the process died in between, a seat would be lost, but a session could
-     * never end up with more reservations than seats.
+     * Books a seat. Taking the seat and writing the reservation are one
+     * transaction: the seat count of a session always matches its
+     * reservations, even when a request fails halfway.
      *
      * @throws SessionNotFoundException
      * @throws SessionStartedException
      * @throws SessionFullException
      * @throws AlreadyReservedException
+     * @throws TooBusyException
      */
     public function reserve(User $user, string $sessionId): Reservation
     {
@@ -48,22 +54,29 @@ final class ReservationService
         if ($this->reservations->isBooked($user, $session)) {
             throw new AlreadyReservedException();
         }
-        if (!$this->sessions->claimSeat($sessionId, $now)) {
-            throw new SessionFullException();
-        }
 
         $reservation = new Reservation($user, $session, $now);
         try {
-            $this->reservations->save($reservation);
-        } catch (\Throwable $exception) {
-            $this->reservations->getDocumentManager()->detach($reservation);
-            $this->sessions->releaseSeat($sessionId);
+            $reservationId = $this->transaction->run(function (Session $transaction) use ($reservation, $sessionId, $now): string {
+                // The seat last: every booking of this session updates its
+                // document, so this transaction holds it as briefly as possible
+                $id = $this->reservations->insert($reservation, $transaction);
+                if (!$this->sessions->claimSeat($sessionId, $now, $transaction)) {
+                    throw new SessionFullException();
+                }
 
-            // A duplicate means the same user booked this session twice at the same moment
+                return $id;
+            });
+        } catch (ServerException $exception) {
+            // A duplicate means the same user booked this session twice at the
+            // same moment: the transaction was rolled back, seat included
             throw MongoErrors::isDuplicateKey($exception) ? new AlreadyReservedException($exception) : $exception;
         }
 
-        return $reservation;
+        // With the seat count the transaction saved
+        $this->sessions->getDocumentManager()->refresh($session);
+
+        return $this->reservations->find($reservationId) ?? throw new \LogicException('The reservation just saved was not found.');
     }
 
     /**
@@ -108,6 +121,7 @@ final class ReservationService
     /**
      * @throws SessionStartedException
      * @throws ReservationNotFoundException
+     * @throws TooBusyException
      */
     public function cancel(Reservation $reservation): void
     {
@@ -117,10 +131,14 @@ final class ReservationService
 
         $sessionId = (string) $reservation->getSession()->getId();
 
-        // Only the request that actually deletes the reservation frees its seat
-        if (!$this->reservations->delete($reservation)) {
-            throw new ReservationNotFoundException();
-        }
-        $this->sessions->releaseSeat($sessionId);
+        // One transaction, like the booking. Only the request that actually
+        // deletes the reservation frees its seat.
+        $this->transaction->run(function (Session $transaction) use ($reservation, $sessionId): void {
+            if (!$this->reservations->delete($reservation, $transaction)) {
+                throw new ReservationNotFoundException();
+            }
+            $this->sessions->releaseSeat($sessionId, $transaction);
+        });
+        $this->reservations->getDocumentManager()->detach($reservation);
     }
 }

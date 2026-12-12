@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Reservation;
 
 use App\Document\TestSession;
+use App\Repository\MongoTransaction;
+use App\Repository\ReservationRepository;
+use App\Repository\TestSessionRepository;
+use App\Service\ReservationService;
 use App\Tests\Support\ApiTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class MyReservationsTest extends ApiTestCase
 {
     use ClockSensitiveTrait;
+
+    private const string NOW = '2027-01-10 12:00:00 UTC';
 
     private string $token;
 
@@ -18,7 +25,7 @@ final class MyReservationsTest extends ApiTestCase
     {
         parent::setUp();
 
-        self::mockTime('2027-01-10 12:00:00 UTC');
+        self::mockTime(self::NOW);
         $this->token = $this->tokenFor($this->createUser());
     }
 
@@ -51,6 +58,35 @@ final class MyReservationsTest extends ApiTestCase
         // The only seat can be booked again
         $this->book($session, $this->token);
         self::assertResponseStatusCodeSame(201);
+    }
+
+    /**
+     * Deleting the reservation and freeing its seat are one transaction: when
+     * the request fails in between, neither happens.
+     */
+    public function testACancellationThatFailsHalfwayChangesNothing(): void
+    {
+        $session = $this->createSession();
+        $id = $this->book($session, $this->token);
+
+        $sessions = $this->getMockBuilder(TestSessionRepository::class)
+            ->setConstructorArgs([static::getContainer()->get('doctrine_mongodb')])
+            ->onlyMethods(['releaseSeat'])
+            ->getMock();
+        $sessions->expects(self::once())->method('releaseSeat')->willThrowException(new \RuntimeException('Connection lost'));
+        $reservations = static::getContainer()->get(ReservationRepository::class);
+        $service = new ReservationService($reservations, $sessions, static::getContainer()->get(MongoTransaction::class), new MockClock(self::NOW));
+
+        try {
+            $service->cancel($service->get($id));
+            self::fail('The cancellation did not fail.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('Connection lost', $exception->getMessage());
+        }
+
+        $this->documentManager()->clear();
+        self::assertNotNull($reservations->find($id), 'The reservation is kept');
+        self::assertSame(1, $this->documentManager()->find(TestSession::class, $session->getId())?->getReservedCount(), 'Its seat stays taken');
     }
 
     public function testOnlyTheOwnerOrAnAdminCanCancel(): void
