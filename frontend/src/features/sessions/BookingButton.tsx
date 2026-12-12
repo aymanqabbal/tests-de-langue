@@ -1,7 +1,7 @@
 "use client";
 
+import { CheckIcon } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TestSession } from "@/lib/api/types";
 import { sessionName } from "./format";
@@ -11,25 +11,20 @@ type BookingButtonProps = {
   /** While the list reloads, what it shows may be out of date */
   disabled: boolean;
   onBook: (session: TestSession) => Promise<void>;
-  onCancel: (reservationId: string, session: TestSession) => void;
 };
 
-/** Books the session, or cancels the booking the user already has */
-export function BookingButton({ session, disabled, onBook, onCancel }: BookingButtonProps) {
+/** Books the session. A booked one is cancelled from my reservations. */
+export function BookingButton({ session, disabled, onBook }: BookingButtonProps) {
   const [booking, setBooking] = useState(false);
   const name = sessionName(session);
-  const reservationId = session.myReservationId;
 
-  if (reservationId) {
+  if (session.myReservationId) {
     return (
-      <div className="ml-auto flex items-center gap-2">
-        <Badge variant="outline" className="h-auto px-2.5 py-1">
-          Réservée
-        </Badge>
-        <Button variant="outline" disabled={disabled} onClick={() => onCancel(reservationId, session)}>
-          Annuler<span className="sr-only"> la réservation de {name}</span>
-        </Button>
-      </div>
+      <Button variant="secondary" disabled className="text-muted-foreground disabled:opacity-100">
+        <CheckIcon aria-hidden="true" data-icon="inline-start" />
+        Réservée
+        <span className="sr-only"> {name}</span>
+      </Button>
     );
   }
 
@@ -42,7 +37,7 @@ export function BookingButton({ session, disabled, onBook, onCancel }: BookingBu
   return (
     <Button
       variant="secondary"
-      className="enabled:text-primary enabled:group-hover/card:bg-primary enabled:group-hover/card:text-primary-foreground"
+      className="enabled:text-primary"
       disabled={disabled || booking || session.isFull}
       onClick={book}
     >

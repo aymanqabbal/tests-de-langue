@@ -43,7 +43,7 @@ function page(items: TestSession[], pagination: Partial<Paginated<TestSession>["
 }
 
 function renderBrowser() {
-  render(<SessionBrowser version={0} onBook={jest.fn()} onCancel={jest.fn()} />);
+  render(<SessionBrowser version={0} onBook={jest.fn()} />);
 }
 
 beforeEach(() => {

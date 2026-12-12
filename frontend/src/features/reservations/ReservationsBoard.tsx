@@ -63,7 +63,7 @@ export function ReservationsBoard() {
         <h2 id="sessions-title" className="text-sm font-medium text-zinc-500">
           Sessions à venir
         </h2>
-        <SessionBrowser version={version} onBook={book} onCancel={askToCancel} />
+        <SessionBrowser version={version} onBook={book} />
       </section>
 
       {/* Pinned to the bottom of the screen: the button clicked may be far down the list */}

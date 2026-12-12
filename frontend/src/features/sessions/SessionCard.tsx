@@ -11,7 +11,7 @@ export function SessionCard({ session, action }: { session: TestSession; action?
   return (
     <Card
       asChild
-      className="relative ticket-10 gap-3 p-4 pl-13 transition-shadow hover:shadow-xs hover:ring-foreground/20 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-6 @xl:p-5 @xl:pl-21 @xl:ticket-16"
+      className="relative ticket-10 gap-3 p-4 pl-13 transition-[box-shadow,color] duration-200 ease-out hover:shadow-xs hover:ring-foreground/20 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-6 @xl:p-5 @xl:pl-21 @xl:ticket-16"
     >
       <article>
         <DateStub session={session} />

@@ -49,7 +49,7 @@ describe("ReservationsBoard", () => {
     expect(await screen.findByText("Votre place est réservée.")).toBeInTheDocument();
     const mine = await screen.findByRole("list", { name: "À venir" });
     expect(mine).toHaveTextContent("Français");
-    expect(screen.getByText("Réservée")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Réservée la session de français/ })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /^Réserver/ })).not.toBeInTheDocument();
 
     // The confirmation must not stay over the list

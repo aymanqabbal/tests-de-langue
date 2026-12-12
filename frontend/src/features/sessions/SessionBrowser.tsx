@@ -21,13 +21,13 @@ import { SessionFiltersForm } from "./SessionFiltersForm";
 
 export const PAGE_SIZE = 10;
 
-type SessionBrowserProps = Pick<ComponentProps<typeof BookingButton>, "onBook" | "onCancel"> & {
+type SessionBrowserProps = Pick<ComponentProps<typeof BookingButton>, "onBook"> & {
   /** Changes after a booking or a cancellation: the list is loaded again */
   version: number;
 };
 
 /** Upcoming sessions with their filters and pagination, all kept in the URL */
-export function SessionBrowser({ version, onBook, onCancel }: SessionBrowserProps) {
+export function SessionBrowser({ version, onBook }: SessionBrowserProps) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -66,7 +66,7 @@ export function SessionBrowser({ version, onBook, onCancel }: SessionBrowserProp
             <li key={session.id}>
               <SessionCard
                 session={session}
-                action={<BookingButton session={session} disabled={isFetching} onBook={onBook} onCancel={onCancel} />}
+                action={<BookingButton session={session} disabled={isFetching} onBook={onBook} />}
               />
             </li>
           ))}
