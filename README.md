@@ -7,7 +7,10 @@ Un candidat crée son compte, parcourt les sessions à venir (langue, date, heur
 réserve une place, retrouve ses réservations et les annule. Un administrateur gère les sessions et voit qui
 a réservé.
 
-Version en ligne : https://aymn.fyi (on peut y créer un compte et réserver sans rien installer).
+Version en ligne : https://aymn.fyi .
+Comptes de démo en ligne :
+- Administrateur : admin@example.com / 8kDOXpW8imK3EAMd
+- Candidat : user@example.com / FBwHZrG65YsYOQbN
 
 - **Backend** : API REST Symfony 7.4 (PHP 8.4, FrankenPHP), authentification JWT, MongoDB 8.
 - **Frontend** : Next.js 16 et React 19, en français et responsive. Le serveur Next.js sert aussi de BFF :
